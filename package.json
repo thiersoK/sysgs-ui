@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "api-gen": "ng-openapi-gen --apiService=false --services=true --promises=false --input ./src/openapi/openapi.json --output ./src/app/api-services"
   },
   "private": true,
   "packageManager": "npm@11.8.0",
@@ -17,18 +18,22 @@
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
+    "flatpickr": "^4.6.13",
+    "primeicons": "^8.0.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.1",
-    "@angular/cli": "^21.2.1",
+    "@angular/build": "^21.2.34",
+    "@angular/cli": "^21.2.34",
     "@angular/compiler-cli": "^21.2.0",
-    "@tailwindcss/postcss": "^4.1.12",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/flatpickr": "^3.0.2",
     "jsdom": "^28.0.0",
-    "postcss": "^8.5.3",
+    "ng-openapi-gen": "^1.0.5",
+    "postcss": "^8.5.35",
     "prettier": "^3.8.1",
-    "tailwindcss": "^4.1.12",
+    "tailwindcss": "^4.3.5",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
   }

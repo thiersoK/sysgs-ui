@@ -1,0 +1,366 @@
+<div class="space-y-6">
+  <!-- En-tête -->
+  <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Gestion des Utilisateurs & Rôles (RBAC)</h2>
+      <p class="text-sm text-slate-500 mt-1">Administration des habilitations, profils stricts et contrôle d'accès de la Fondation EL-SHADDAÏ/MBA</p>
+    </div>
+    <button
+      type="button"
+      (click)="openCreateModal()"
+      class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">
+      <i class="pi pi-user-plus"></i> Nouvel Utilisateur
+    </button>
+  </div>
+
+  <!-- Bandeau de feedback -->
+  @if (feedback(); as msg) {
+    <div
+      class="px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between"
+      [class.bg-emerald-50]="msg.type === 'success'"
+      [class.border-emerald-200]="msg.type === 'success'"
+      [class.text-emerald-800]="msg.type === 'success'"
+      [class.bg-red-50]="msg.type === 'error'"
+      [class.border-red-200]="msg.type === 'error'"
+      [class.text-red-800]="msg.type === 'error'">
+      <span>{{ msg.text }}</span>
+      <button type="button" (click)="feedback.set(null)" class="opacity-70 hover:opacity-100">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  }
+
+  <!-- Filtres par Statut -->
+  <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
+    <label for="statusFilter" class="text-xs font-semibold uppercase text-slate-600">Filtrer par statut :</label>
+    <select
+      id="statusFilter"
+      [value]="selectedStatusFilter()"
+      (change)="onStatusFilterChange($event)"
+      class="px-3 py-2 border rounded-lg text-sm bg-slate-50">
+      <option value="">Tous les statuts</option>
+      <option value="ACTIF">ACTIF</option>
+      <option value="INACTIF">INACTIF</option>
+      <option value="BLOQUE">BLOQUÉ</option>
+      <option value="SUSPENDU">SUSPENDU</option>
+    </select>
+    <button
+      type="button"
+      (click)="openRolesMatrix()"
+      class="ml-auto text-sm text-indigo-600 hover:underline font-medium flex items-center gap-1">
+      <i class="pi pi-shield"></i> Gérer les Rôles & Permissions
+    </button>
+  </div>
+
+  <!-- Table des Utilisateurs -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+            <th class="p-4">Utilisateur / Login</th>
+            <th class="p-4">Coordonnées</th>
+            <th class="p-4">Rôles Attribués</th>
+            <th class="p-4">Statut</th>
+            <th class="p-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+          @if (loading()) {
+            <tr><td colspan="5" class="p-8 text-center text-slate-500">Chargement des utilisateurs...</td></tr>
+          } @else if (users().length === 0) {
+            <tr><td colspan="5" class="p-8 text-center text-slate-500">Aucun utilisateur enregistré.</td></tr>
+          } @else {
+            @for (u of users(); track u.id) {
+              <tr class="hover:bg-slate-50 transition">
+                <td class="p-4 font-medium text-slate-900">
+                  {{ u.prenom }} {{ u.nom }}
+                  <span class="block text-xs text-slate-400">&#64;{{ u.username }}</span>
+                </td>
+                <td class="p-4 text-xs text-slate-600">
+                  <p>{{ u.email }}</p>
+                  <p>{{ u.telephone || 'N/A' }}</p>
+                </td>
+                <td class="p-4">
+                  @for (role of u.roles; track role.id) {
+                    <span
+                      class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mr-1 mb-1"
+                      [title]="role.description">
+                      {{ role.code }}
+                    </span>
+                  }
+                </td>
+                <td class="p-4">
+                  <span
+                    class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                    [class.bg-emerald-100]="u.statut === 'ACTIF'" [class.text-emerald-800]="u.statut === 'ACTIF'"
+                    [class.bg-slate-100]="u.statut === 'INACTIF'" [class.text-slate-800]="u.statut === 'INACTIF'"
+                    [class.bg-red-100]="u.statut === 'BLOQUE'" [class.text-red-800]="u.statut === 'BLOQUE'"
+                    [class.bg-amber-100]="u.statut === 'SUSPENDU'" [class.text-amber-800]="u.statut === 'SUSPENDU'">
+                    {{ u.statut }}
+                  </span>
+                </td>
+                <td class="p-4 text-right space-x-2">
+                  <button
+                    type="button"
+                    (click)="openEditModal(u)"
+                    [disabled]="submitting()"
+                    class="text-indigo-600 hover:text-indigo-900 text-xs font-medium px-2 py-1 bg-indigo-50 rounded disabled:opacity-50"
+                    title="Modifier">
+                    <i class="pi pi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="toggleStatus(u)"
+                    [disabled]="submitting()"
+                    class="text-amber-600 hover:text-amber-900 text-xs font-medium px-2 py-1 bg-amber-50 rounded disabled:opacity-50"
+                    title="Changer Statut">
+                    <i class="pi pi-sync"></i>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openResetPasswordModal(u)"
+                    [disabled]="submitting()"
+                    class="text-red-600 hover:text-red-900 text-xs font-medium px-2 py-1 bg-red-50 rounded disabled:opacity-50"
+                    title="Réinitialiser MDP">
+                    <i class="pi pi-key"></i>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deleteUser(u)"
+                    [disabled]="submitting() || u.statut === 'INACTIF'"
+                    class="text-slate-600 hover:text-slate-900 text-xs font-medium px-2 py-1 bg-slate-100 rounded disabled:opacity-40"
+                    title="Désactiver (INACTIF)">
+                    <i class="pi pi-user-minus"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODALE CRÉATION / ÉDITION UTILISATEUR -->
+  @if (showModal()) {
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-6">
+        <div class="flex justify-between items-center border-b pb-4">
+          <h3 class="text-lg font-bold text-slate-900">{{ modalTitle() }}</h3>
+          <button type="button" (click)="closeModal()" class="text-slate-400 hover:text-slate-600">
+            <i class="pi pi-times text-lg"></i>
+          </button>
+        </div>
+
+        <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Nom</label>
+              <input type="text" formControlName="nom" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Prénom</label>
+              <input type="text" formControlName="prenom" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+            </div>
+          </div>
+
+          @if (!isEditMode()) {
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Nom d'utilisateur (Username)</label>
+              <input type="text" formControlName="username" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Mot de passe initial (Min 8 caractères)</label>
+              <input type="password" formControlName="password" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+            </div>
+          }
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Adresse Email</label>
+            <input type="email" formControlName="email" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Téléphone</label>
+            <input type="text" formControlName="telephone" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Rôles Applicatifs (Profils RBAC)</label>
+            <div class="space-y-2 max-h-36 overflow-y-auto p-2 border rounded-lg bg-slate-50">
+              @for (role of availableRoles(); track role.id) {
+                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    [value]="role.id"
+                    (change)="toggleRoleSelection(role.id, $any($event.target).checked)"
+                    [checked]="isRoleSelected(role.id)"
+                    class="rounded text-indigo-600">
+                  <span class="font-semibold">{{ role.code }}</span>
+                  <span class="text-xs text-slate-500">({{ role.libelle }})</span>
+                </label>
+              }
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-4 border-t">
+            <button type="button" (click)="closeModal()" [disabled]="submitting()" class="px-4 py-2 border rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50">Annuler</button>
+            <button type="submit" [disabled]="userForm.invalid || submitting()" class="px-6 py-2 bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] text-white rounded-lg text-sm font-medium transition disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">
+              {{ submitting() ? 'Enregistrement...' : 'Enregistrer' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODALE RÉINITIALISATION MDP -->
+  @if (resetTargetUser(); as target) {
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-5">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h3 class="text-lg font-bold text-slate-900">Réinitialiser le mot de passe</h3>
+          <button type="button" (click)="closeResetPasswordModal()" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times text-lg"></i></button>
+        </div>
+        <p class="text-sm text-slate-600">Nouveau mot de passe pour <span class="font-semibold text-slate-900">&#64;{{ target.username }}</span> (min 8 caractères).</p>
+        <input
+          type="password"
+          [value]="newPasswordInput()"
+          (input)="newPasswordInput.set($any($event.target).value)"
+          placeholder="••••••••"
+          class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+        <div class="flex justify-end gap-3 pt-2 border-t">
+          <button type="button" (click)="closeResetPasswordModal()" [disabled]="submitting()" class="px-4 py-2 border rounded-lg text-sm font-medium text-slate-600">Annuler</button>
+          <button type="button" (click)="confirmResetPassword()" [disabled]="newPasswordInput().length < 8 || submitting()" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium disabled:opacity-50">Confirmer</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODALE MATRICE RÔLES & PERMISSIONS -->
+  @if (showRolesModal()) {
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 space-y-6">
+        <div class="flex justify-between items-center border-b pb-4">
+          <h3 class="text-lg font-bold text-slate-900">Matrice des Rôles & Permissions Granulaires (RBAC)</h3>
+          <div class="flex items-center gap-2">
+            <button type="button" (click)="openCreateRoleModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium">+ Nouveau Rôle</button>
+            <button type="button" (click)="openCreatePermissionModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-medium">+ Nouvelle Permission</button>
+            <button type="button" (click)="closeRolesMatrix()" class="text-slate-400 hover:text-slate-600 ml-2"><i class="pi pi-times text-lg"></i></button>
+          </div>
+        </div>
+
+        <div class="space-y-4 max-h-96 overflow-y-auto">
+          @for (role of availableRoles(); track role.id) {
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-indigo-700 text-base">{{ role.code }} ({{ role.libelle }})</span>
+                <div class="flex items-center gap-3 text-xs">
+                  <button type="button" (click)="openEditRoleModal(role)" class="text-indigo-600 hover:underline">Modifier</button>
+                  <button type="button" (click)="deleteRole(role)" class="text-red-600 hover:underline">Supprimer</button>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500">{{ role.description }}</p>
+              <div class="flex flex-wrap gap-1 mt-2">
+                @for (perm of role.permissions; track perm) {
+                  <span class="px-2 py-0.5 bg-slate-200 text-slate-800 rounded text-xs font-mono">{{ perm }}</span>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="pt-4 border-t">
+            <h4 class="text-xs font-semibold uppercase text-slate-600 mb-2">Référentiel des Permissions</h4>
+            <div class="flex flex-wrap gap-2">
+              @for (perm of availablePermissions(); track perm.id) {
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 text-slate-800 rounded text-xs font-mono border">
+                  <span>{{ perm.code }}</span>
+                  <button type="button" (click)="deletePermission(perm)" class="text-red-600 hover:text-red-800" title="Supprimer">×</button>
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODALE CRÉATION / ÉDITION RÔLE -->
+  @if (showRoleFormModal()) {
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h3 class="text-lg font-bold text-slate-900">{{ roleModalTitle() }}</h3>
+          <button type="button" (click)="closeRoleFormModal()" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times text-lg"></i></button>
+        </div>
+
+        <form [formGroup]="roleForm" (ngSubmit)="saveRole()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Code</label>
+            <input type="text" formControlName="code" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Libellé</label>
+            <input type="text" formControlName="libelle" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Description</label>
+            <input type="text" formControlName="description" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Permissions associées</label>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto p-2 border rounded-lg bg-slate-50">
+              @for (perm of availablePermissions(); track perm.id) {
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    [checked]="isRolePermissionSelected(perm.id)"
+                    (change)="toggleRolePermission(perm.id, $any($event.target).checked)"
+                    class="rounded text-indigo-600">
+                  <span class="font-mono font-semibold">{{ perm.code }}</span>
+                  <span class="text-slate-500">({{ perm.module }})</span>
+                </label>
+              }
+            </div>
+          </div>
+          <div class="flex justify-end gap-3 pt-3 border-t">
+            <button type="button" (click)="closeRoleFormModal()" class="px-4 py-2 border rounded-lg text-sm">Annuler</button>
+            <button type="submit" [disabled]="roleForm.invalid || submitting()" class="px-5 py-2 bg-[var(--color-brand-600)] text-white rounded-lg text-sm font-medium disabled:opacity-50 shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODALE CRÉATION PERMISSION -->
+  @if (showPermissionFormModal()) {
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-5">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h3 class="text-lg font-bold text-slate-900">Créer une Permission</h3>
+          <button type="button" (click)="closePermissionFormModal()" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times text-lg"></i></button>
+        </div>
+
+        <form [formGroup]="permissionForm" (ngSubmit)="savePermission()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Code</label>
+            <input type="text" formControlName="code" placeholder="EX: USER_EXPORT" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Module</label>
+            <input type="text" formControlName="module" placeholder="EX: USERS" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Description</label>
+            <input type="text" formControlName="description" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+          </div>
+          <div class="flex justify-end gap-3 pt-3 border-t">
+            <button type="button" (click)="closePermissionFormModal()" class="px-4 py-2 border rounded-lg text-sm">Annuler</button>
+            <button type="submit" [disabled]="permissionForm.invalid || submitting()" class="px-5 py-2 bg-slate-800 text-white rounded-lg text-sm font-medium disabled:opacity-50">Créer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

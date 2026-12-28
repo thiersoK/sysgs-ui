@@ -1,0 +1,321 @@
+<div class="p-6 bg-slate-50 min-h-screen">
+  <!-- En-tête -->
+  <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Journal d'Audit Système (Audit Trail)</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Traçabilité immuable et historique complet des actions effectuées sur le système SYS-GS.
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        Table en Écriture Seule (Append-Only)
+      </span>
+    </div>
+  </div>
+
+  <!-- Barre de filtres -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Utilisateur</label>
+        <div class="relative">
+          <input
+            type="text"
+            [ngModel]="filterUsername()"
+            (ngModelChange)="filterUsername.set($event)"
+            placeholder="Ex: admin, agent.recouvrement"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition"
+            (keyup.enter)="onSearch()"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Entité Métier</label>
+        <select
+          [ngModel]="filterEntite()"
+          (ngModelChange)="filterEntite.set($event)"
+          class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition"
+          (change)="onSearch()"
+        >
+          <option value="">Toutes les entités</option>
+          @for (ent of availableEntites; track ent) {
+            <option [value]="ent">{{ ent }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex items-end gap-2">
+        <button
+          (click)="onSearch()"
+          class="flex-1 px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white font-medium text-sm rounded-lg shadow-xs transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          Filtrer
+        </button>
+        <button
+          (click)="resetFilters()"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-lg transition"
+        >
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message d'erreur -->
+  @if (errorMessage()) {
+    <div class="p-4 mb-6 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm flex items-center gap-2">
+      <svg class="w-5 h-5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Tableau principal -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+            <th class="py-3.5 px-4">Date & Heure</th>
+            <th class="py-3.5 px-4">Utilisateur</th>
+            <th class="py-3.5 px-4">Adresse IP</th>
+            <th class="py-3.5 px-4">Action</th>
+            <th class="py-3.5 px-4">Entité</th>
+            <th class="py-3.5 px-4">Statut</th>
+            <th class="py-3.5 px-4 text-right">Inspection</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm">
+          <!-- State: Loading -->
+          @if (loading()) {
+            <tr>
+              <td colspan="6" class="py-8 text-center text-slate-500">
+                <div class="inline-flex items-center gap-2">
+                  <svg class="w-5 h-5 animate-spin text-sky-600" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Chargement des logs d'audit...
+                </div>
+              </td>
+            </tr>
+          } @else if (logs().length === 0) {
+            <!-- State: Empty -->
+            <tr>
+              <td colspan="6" class="py-12 text-center text-slate-500">
+                Aucun événement d'audit ne correspond à vos critères de recherche.
+              </td>
+            </tr>
+          } @else {
+            <!-- Data List -->
+            @for (log of logs(); track log.id || log.dateAction) {
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-3.5 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                  {{ log.dateAction | date:'dd/MM/yyyy HH:mm:ss' }}
+                </td>
+                <td class="py-3.5 px-4 font-medium text-slate-900">
+                  {{ log.username || 'ANONYMOUS' }}
+                </td>
+                <td class="py-3.5 px-4 font-mono text-xs text-slate-500">
+                  {{ log.adresseIp || 'N/A' }}
+                </td>
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border" [ngClass]="getActionBadgeClass(log.action)">
+                    {{ log.action }}
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 font-medium text-slate-700">
+                  {{ log.entite || 'N/A' }}
+                </td>
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border" [ngClass]="getStatusBadgeClass(log.resultat)">
+                    {{ log.resultat || 'SUCCESS' }}
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-right">
+                  <button
+                    (click)="openDetails(log)"
+                    title="Inspecter les états"
+                    class="p-1.5 bg-slate-100 hover:bg-sky-50 text-sky-700 rounded-lg border border-slate-200 hover:border-sky-300 transition inline-flex items-center justify-center shadow-xs"
+                  >
+                    <!-- Icône Oeil (Eye SVG) -->
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+      <div class="flex items-center gap-4">
+        <span>Affichage de {{ logs().length }} sur {{ totalElements() }} enregistrements</span>
+        <div class="flex items-center gap-1">
+          <label for="pageSize">Taille :</label>
+          <select
+            id="pageSize"
+            [ngModel]="size()"
+            (ngModelChange)="changeSize($event)"
+            class="px-2 py-1 bg-white border border-slate-300 rounded text-xs focus:outline-none"
+          >
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button
+          (click)="changePage(page() - 1)"
+          [disabled]="page() === 0"
+          class="px-2.5 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Précédent
+        </button>
+        <span class="px-2 font-medium">Page {{ page() + 1 }} sur {{ totalPages() || 1 }}</span>
+        <button
+          (click)="changePage(page() + 1)"
+          [disabled]="page() >= totalPages() - 1"
+          class="px-2.5 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Suivant
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de détails des états JSON -->
+  @if (showDetailModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+        
+        <!-- Header modale -->
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <span>Audit #{{ selectedLog()?.id | slice:0:8 }}</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-md font-mono bg-slate-800 text-sky-400 border border-slate-700">
+                {{ selectedLog()?.action }} - {{ selectedLog()?.entite }}
+              </span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Exécuté par <span class="text-slate-200 font-semibold">{{ selectedLog()?.username }}</span> le {{ selectedLog()?.dateAction | date:'dd/MM/yyyy HH:mm:ss' }}
+            </p>
+          </div>
+          <button (click)="closeDetails()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Onglets de la modale -->
+        <div class="border-b border-slate-200 bg-slate-50 px-6 flex gap-6 text-sm font-medium">
+          <button
+            (click)="activeTab.set('diff')"
+            class="py-3 border-b-2 transition"
+            [ngClass]="activeTab() === 'diff' ? 'border-sky-600 text-sky-700 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900'"
+          >
+            Comparaison Delta (Champs modifiés)
+          </button>
+          <button
+            (click)="activeTab.set('rawBefore')"
+            class="py-3 border-b-2 transition"
+            [ngClass]="activeTab() === 'rawBefore' ? 'border-sky-600 text-sky-700 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900'"
+          >
+            État Précédent (JSON Avant)
+          </button>
+          <button
+            (click)="activeTab.set('rawAfter')"
+            class="py-3 border-b-2 transition"
+            [ngClass]="activeTab() === 'rawAfter' ? 'border-sky-600 text-sky-700 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900'"
+          >
+            État Nouveau (JSON Après)
+          </button>
+        </div>
+
+        <!-- Body de la modale -->
+        <div class="p-6 overflow-y-auto flex-1 bg-slate-50/50">
+          <!-- Vue Delta -->
+          @if (activeTab() === 'diff') {
+            <div>
+              @if (!selectedLog()?.etatAvant) {
+                <div class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm mb-4 flex items-center gap-2">
+                  <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  Aucun état précédent enregistré (Normal pour une action de type <strong>CREATE</strong> ou <strong>IMPORT</strong>).
+                </div>
+              }
+
+              <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100/70 text-slate-700 border-b border-slate-200 uppercase tracking-wider font-semibold">
+                      <th class="p-3 w-1/3">Attribut / Champ</th>
+                      <th class="p-3 w-1/3">Valeur Précédente (Avant)</th>
+                      <th class="p-3 w-1/3">Nouvelle Valeur (Après)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    @for (prop of getDiffProperties(); track prop.key) {
+                      <tr class="transition hover:bg-slate-50" [ngClass]="prop.isDifferent ? 'bg-amber-50/40' : ''">
+                        <td class="p-3 font-semibold text-slate-800 font-mono">{{ prop.key }}</td>
+                        
+                        <td class="p-3 font-mono text-slate-600 break-all" [ngClass]="prop.isDifferent ? 'text-rose-700 font-medium bg-rose-50/50 rounded' : ''">
+                          {{ prop.oldValue !== null && prop.oldValue !== undefined ? (typeof prop.oldValue === 'object' ? (prop.oldValue | json) : prop.oldValue) : '—' }}
+                        </td>
+
+                        <td class="p-3 font-mono text-slate-900 break-all" [ngClass]="prop.isDifferent ? 'text-emerald-700 font-bold bg-emerald-50/50 rounded' : ''">
+                          {{ prop.newValue !== null && prop.newValue !== undefined ? (typeof prop.newValue === 'object' ? (prop.newValue | json) : prop.newValue) : '—' }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+
+          <!-- Vue JSON Brut Avant -->
+          @if (activeTab() === 'rawBefore') {
+            <div>
+              <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed max-h-96 shadow-inner">{{ formatJson(selectedLog()?.etatAvant) }}</pre>
+            </div>
+          }
+
+          <!-- Vue JSON Brut Après -->
+          @if (activeTab() === 'rawAfter') {
+            <div>
+              <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed max-h-96 shadow-inner">{{ formatJson(selectedLog()?.etatApres) }}</pre>
+            </div>
+          }
+        </div>
+
+        <!-- Footer modale -->
+        <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+          <button
+            (click)="closeDetails()"
+            class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-medium text-sm rounded-lg shadow-xs transition"
+          >
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

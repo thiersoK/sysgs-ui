@@ -1,0 +1,452 @@
+<div class="mx-auto max-w-4xl space-y-6">
+
+  <!-- EN-TETE -->
+  <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">
+        Gestion du patrimoine foncier
+      </h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Sites, concessions, blocs, avenues et parcelles
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="openCreateModal()"
+      class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">
+      <i class="pi pi-plus"></i>
+      Nouvelle parcelle
+    </button>
+  </section>
+
+  <!-- MESSAGES -->
+  @if (errorMessage) {
+    <div role="alert"
+      class="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <span>{{ errorMessage }}</span>
+      <button type="button" (click)="errorMessage = ''" aria-label="Fermer le message">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div role="status"
+      class="flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+      <span>{{ successMessage }}</span>
+      <button type="button" (click)="successMessage = ''" aria-label="Fermer le message">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  }
+
+  <!-- FILTRES -->
+  <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">
+          Recherche multicritère
+        </h2>
+        <p class="mt-1 text-sm text-slate-500">
+          Affinez la recherche selon la localisation, le prix et la superficie.
+        </p>
+      </div>
+
+      <button type="button" (click)="resetFilters()"
+        class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        <i class="pi pi-filter-slash mr-2"></i>
+        Réinitialiser
+      </button>
+    </div>
+
+    <form [formGroup]="filtersForm" class="space-y-5">
+
+      <!-- HIERARCHIE FONCIERE -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+
+        <div>
+          <label for="siteId" class="mb-1 block text-sm font-medium text-slate-700">
+            Site foncier
+          </label>
+          <select id="siteId" formControlName="siteId"
+            (change)="onSiteChange($any($event.target).value)"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
+            <option value="">Tous les sites</option>
+            @for (site of sites(); track site.id) {
+              <option [value]="site.id">
+                {{ site.code }} — {{ site.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="concessionId" class="mb-1 block text-sm font-medium text-slate-700">
+            Concession
+          </label>
+          <select id="concessionId" formControlName="concessionId"
+            (change)="onConcessionChange($any($event.target).value)"
+            [disabled]="!filtersForm.controls.siteId.value"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm disabled:bg-slate-100">
+            <option value="">Toutes les concessions</option>
+            @for (concession of concessions(); track concession.id) {
+              <option [value]="concession.id">
+                {{ concession.code }} — {{ concession.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="blocId" class="mb-1 block text-sm font-medium text-slate-700">
+            Bloc
+          </label>
+          <select id="blocId" formControlName="blocId"
+            (change)="onBlocChange($any($event.target).value)"
+            [disabled]="!filtersForm.controls.concessionId.value"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm disabled:bg-slate-100">
+            <option value="">Tous les blocs</option>
+            @for (bloc of blocs(); track bloc.id) {
+              <option [value]="bloc.id">
+                {{ bloc.code }} — {{ bloc.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="avenueId" class="mb-1 block text-sm font-medium text-slate-700">
+            Avenue
+          </label>
+          <select id="avenueId" formControlName="avenueId"
+            [disabled]="!filtersForm.controls.blocId.value"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm disabled:bg-slate-100">
+            <option value="">Toutes les avenues</option>
+            @for (avenue of avenues(); track avenue.id) {
+              <option [value]="avenue.id">
+                {{ avenue.code }} — {{ avenue.name }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- MOT-CLE ET STATUT -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="searchKeyword" class="mb-1 block text-sm font-medium text-slate-700">
+            Recherche textuelle
+          </label>
+          <div class="relative">
+            <i class="pi pi-search absolute left-3 top-3 text-slate-400"></i>
+            <input id="searchKeyword" type="search"
+              formControlName="searchKeyword"
+              placeholder="Matricule, numéro, référence cadastrale..."
+              class="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="status" class="mb-1 block text-sm font-medium text-slate-700">
+            Statut
+          </label>
+          <select id="status" formControlName="status"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
+            <option value="">Tous les statuts</option>
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ statusLabel(status) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- PLAGES DE PRIX ET SUPERFICIE -->
+      <div>
+        <h3 class="mb-3 text-sm font-semibold text-slate-700">
+          Plages de recherche
+        </h3>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div>
+            <label for="minSuperficie" class="mb-1 block text-xs font-medium text-slate-600">
+              Superficie minimale (m²)
+            </label>
+            <input id="minSuperficie" type="number" min="0"
+              formControlName="minSuperficie" placeholder="Minimum"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="maxSuperficie" class="mb-1 block text-xs font-medium text-slate-600">
+              Superficie maximale (m²)
+            </label>
+            <input id="maxSuperficie" type="number" min="0"
+              formControlName="maxSuperficie" placeholder="Maximum"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="minPrix" class="mb-1 block text-xs font-medium text-slate-600">
+              Prix minimal ($)
+            </label>
+            <input id="minPrix" type="number" min="0"
+              formControlName="minPrix" placeholder="Minimum"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="maxPrix" class="mb-1 block text-xs font-medium text-slate-600">
+              Prix maximal ($)
+            </label>
+            <input id="maxPrix" type="number" min="0"
+              formControlName="maxPrix" placeholder="Maximum"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+          </div>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- TABLEAU DES PARCELLES -->
+  <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5">
+      <div>
+        <h2 class="font-bold text-slate-900">Inventaire des parcelles</h2>
+        <p class="mt-1 text-sm text-slate-500">
+          {{ totalElements }} parcelle(s) trouvée(s)
+        </p>
+      </div>
+      <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+        Page {{ totalPages === 0 ? 0 : page + 1 }} / {{ totalPages }}
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[1050px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <tr>
+            <th scope="col" class="p-4">Matricule / Référence</th>
+            <th scope="col" class="p-4">Localisation</th>
+            <th scope="col" class="p-4 text-right">Surface</th>
+            <th scope="col" class="p-4 text-right">Prix / m²</th>
+            <th scope="col" class="p-4 text-right">Prix total</th>
+            <th scope="col" class="p-4">Statut</th>
+            <th scope="col" class="p-4">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-slate-100 text-slate-700">
+          @if (loading()) {
+            <tr>
+              <td colspan="7" class="p-12 text-center">
+                <i class="pi pi-spin pi-spinner mr-2"></i>
+                Chargement des parcelles...
+              </td>
+            </tr>
+          } @else if (parcelles().length === 0) {
+            <tr>
+              <td colspan="7" class="p-12 text-center text-slate-500">
+                <i class="pi pi-inbox mb-2 block text-2xl"></i>
+                Aucune parcelle ne correspond aux critères.
+              </td>
+            </tr>
+          } @else {
+            @for (p of parcelles(); track trackById($index, p)) {
+              <tr class="hover:bg-slate-50">
+                <td class="p-4">
+                  <span class="font-semibold text-slate-900">{{ p.matricule }}</span>
+                  <span class="mt-1 block text-xs text-slate-500">
+                    N° {{ p.numero }} · {{ p.referenceCadastrale }}
+                  </span>
+                </td>
+
+                <td class="p-4">
+                  <span class="font-medium">{{ p.siteName }}</span>
+                  <span class="mt-1 block text-xs text-slate-500">
+                    {{ p.concessionName }} / {{ p.blocName }} / {{ p.avenueName }}
+                  </span>
+                </td>
+
+                <td class="p-4 text-right tabular-nums">
+                  {{ p.superficie | number:'1.2-2' }} m²
+                </td>
+
+                <td class="p-4 text-right tabular-nums">
+                  {{ p.prixUnitaireM2 | number:'1.2-2' }} $
+                </td>
+
+                <td class="p-4 text-right font-semibold text-indigo-700 tabular-nums">
+                  {{ p.prixTotal | number:'1.2-2' }} $
+                </td>
+
+                <td class="p-4">
+                  <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [ngClass]="statusClass(p.status)">
+                    {{ statusLabel(p.status) }}
+                  </span>
+                </td>
+
+                <td class="p-4">
+                  <div class="flex items-center gap-2">
+                    <button type="button" (click)="openDetails(p)"
+                      title="Consulter les détails"
+                      aria-label="Consulter les détails de la parcelle"
+                      class="rounded-lg border border-slate-200 p-2 text-indigo-700 hover:bg-indigo-50">
+                      <i class="pi pi-eye"></i>
+                    </button>
+
+                    <select
+                      [value]="p.status"
+                      [disabled]="updatingStatusId === p.id"
+                      (change)="changeStatus(p, $event)"
+                      [attr.aria-label]="'Modifier le statut de ' + p.matricule"
+                      class="max-w-40 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs disabled:opacity-50">
+                      @for (status of statuses; track status) {
+                        <option [value]="status">{{ statusLabel(status) }}</option>
+                      }
+                    </select>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
+      <p class="text-sm text-slate-500">
+        {{ totalElements }} résultat(s) · {{ pageSize }} éléments par page
+      </p>
+
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="changePage(page - 1)"
+          [disabled]="page === 0 || loading()"
+          class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
+          <i class="pi pi-chevron-left mr-1"></i>
+          Précédent
+        </button>
+
+        <button type="button" (click)="changePage(page + 1)"
+          [disabled]="page + 1 >= totalPages || loading()"
+          class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
+          Suivant
+          <i class="pi pi-chevron-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MODALE DE CREATION -->
+@if (showCreateModal) {
+  <app-parcelle-create-modal (success)="onParcelleCreated()" (close)="closeCreateModal()">
+  </app-parcelle-create-modal>
+}
+
+<!-- MODALE DE DETAILS -->
+@if (showDetailsModal && selectedParcelle; as p) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4"
+    (click)="closeDetails()">
+    <section role="dialog" aria-modal="true"
+      aria-labelledby="parcelle-details-title"
+      class="my-auto w-full max-w-2xl rounded-2xl bg-white shadow-2xl"
+      (click)="$event.stopPropagation()">
+
+      <header class="flex items-start justify-between gap-4 border-b border-slate-200 p-6">
+        <div>
+          <h2 id="parcelle-details-title" class="text-xl font-bold text-slate-900">
+            Détails de la parcelle
+          </h2>
+          <p class="mt-1 text-sm text-slate-500">{{ p.matricule }}</p>
+        </div>
+        <button type="button" (click)="closeDetails()" aria-label="Fermer les détails"
+          class="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+          <i class="pi pi-times"></i>
+        </button>
+      </header>
+
+      <div class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
+        <div>
+          <p class="text-xs uppercase text-slate-500">Numéro cadastral</p>
+          <p class="mt-1 font-semibold">{{ p.referenceCadastrale }}</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Numéro interne</p>
+          <p class="mt-1 font-semibold">{{ p.numeroInterne || '—' }}</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Site</p>
+          <p class="mt-1 font-semibold">{{ p.siteName }}</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Concession / Bloc / Avenue</p>
+          <p class="mt-1 font-semibold">
+            {{ p.concessionName }} / {{ p.blocName }} / {{ p.avenueName }}
+          </p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Largeur</p>
+          <p class="mt-1 font-semibold">{{ p.largeur | number:'1.2-2' }} m</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Longueur</p>
+          <p class="mt-1 font-semibold">{{ p.longueur | number:'1.2-2' }} m</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Superficie</p>
+          <p class="mt-1 font-semibold">{{ p.superficie | number:'1.2-2' }} m²</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Prix unitaire</p>
+          <p class="mt-1 font-semibold">{{ p.prixUnitaireM2 | number:'1.2-2' }} $/m²</p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Prix total</p>
+          <p class="mt-1 text-lg font-bold text-indigo-700">
+            {{ p.prixTotal | number:'1.2-2' }} $
+          </p>
+        </div>
+
+        <div>
+          <p class="text-xs uppercase text-slate-500">Statut</p>
+          <span class="mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+            [ngClass]="statusClass(p.status)">
+            {{ statusLabel(p.status) }}
+          </span>
+        </div>
+
+        @if (p.latitude != null && p.longitude != null) {
+          <div class="sm:col-span-2">
+            <p class="text-xs uppercase text-slate-500">Coordonnées géographiques</p>
+            <p class="mt-1 font-medium">
+              {{ p.latitude }}, {{ p.longitude }}
+            </p>
+          </div>
+        }
+
+        <div class="sm:col-span-2">
+          <p class="text-xs uppercase text-slate-500">Observations</p>
+          <p class="mt-1 whitespace-pre-wrap">{{ p.observations || 'Aucune observation.' }}</p>
+        </div>
+      </div>
+
+      <footer class="flex justify-end border-t border-slate-200 p-5">
+        <button type="button" (click)="closeDetails()"
+          class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+          Fermer
+        </button>
+      </footer>
+    </section>
+  </div>
+}

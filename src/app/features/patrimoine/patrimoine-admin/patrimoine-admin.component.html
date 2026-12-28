@@ -1,0 +1,209 @@
+<div class="mx-auto max-w-4xl space-y-6">
+  
+  <!-- EN-TÊTE ET ACTIONS EXPORT/IMPORT -->
+  <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Administration du Patrimoine Foncier</h1>
+      <p class="text-sm text-slate-500">Gestion hiérarchique des sites, concessions, blocs, avenues et import/export Excel.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <button type="button" (click)="downloadExcelReport()"
+        class="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+        <i class="pi pi-file-excel"></i> Exporter l'inventaire Excel
+      </button>
+      
+      <label class="flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+        <i class="pi pi-upload"></i> Importer Excel
+        <input type="file" accept=".xlsx, .xls" class="hidden" (change)="onFileSelected($event)" />
+      </label>
+    </div>
+  </header>
+
+  @if (feedbackMessage) {
+    <div [class]="isError ? 'bg-red-50 text-red-800 border-red-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'"
+         class="rounded-xl border p-4 text-sm font-medium shadow-sm">
+      {{ feedbackMessage }}
+    </div>
+  }
+
+  <!-- FORMULAIRES DE CRÉATION HIERARCHIQUE DISPOSÉS VERTICALEMENT -->
+  <div class="flex flex-col gap-6">
+    
+    <!-- 1. CRÉATION DE SITE ET SUPPRESSION DE SITE -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200 space-y-6">
+      <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 text-sm font-bold">1</span>
+        Gestion des Sites Fonciers
+      </h2>
+
+      <!-- Formulaire de création -->
+      <form [formGroup]="siteForm" (ngSubmit)="createSite()" class="space-y-4 pb-6 border-b border-slate-100">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Code Site *</label>
+            <input type="text" formControlName="code" placeholder="Ex: MIK1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nom du Site *</label>
+            <input type="text" formControlName="name" placeholder="Ex: Mikonga 1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Description</label>
+          <textarea formControlName="description" rows="2" placeholder="Description optionnelle..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <button type="submit" [disabled]="siteForm.invalid || loadingSite"
+          class="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition">
+          Créer le Site
+        </button>
+      </form>
+
+      <!-- Champ de sélection et suppression en cascade d'un site -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Suppression d'un site en cascade</h3>
+        <div class="flex flex-col sm:flex-row items-center gap-3">
+          <select #siteSelect class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <option value="">-- Sélectionner un site à supprimer --</option>
+            @for (site of sites(); track site.id) {
+              <option [value]="site.id">{{ site.name }} ({{ site.code }})</option>
+            }
+          </select>
+          <button type="button" 
+            (click)="deleteSelectedSite(siteSelect.value)"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition shrink-0">
+            <i class="pi pi-trash text-xs"></i> Supprimer (Cascade)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CRÉATION DE CONCESSION -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+      <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 text-sm font-bold">2</span>
+        Nouvelle Concession
+      </h2>
+      <form [formGroup]="concessionForm" (ngSubmit)="createConcession()" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Site Parent *</label>
+            <select formControlName="siteId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="">-- Sélectionner un site --</option>
+              @for (site of sites(); track site.id) {
+                <option [value]="site.id">{{ site.name }} ({{ site.code }})</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Code Concession *</label>
+            <input type="text" formControlName="code" placeholder="Ex: C1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nom Concession *</label>
+            <input type="text" formControlName="name" placeholder="Ex: Concession Nord" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <button type="submit" [disabled]="concessionForm.invalid || loadingConcession"
+          class="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition">
+          Créer la Concession
+        </button>
+      </form>
+    </section>
+
+    <!-- 3. CRÉATION DE BLOC -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+      <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 text-sm font-bold">3</span>
+        Nouveau Bloc
+      </h2>
+      <form [formGroup]="blocForm" (ngSubmit)="createBloc()" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Filtrer par Site</label>
+            <select formControlName="selectedSiteId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="">-- Choisir un site --</option>
+              @for (site of sites(); track site.id) {
+                <option [value]="site.id">{{ site.name }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Concession Parent *</label>
+            <select formControlName="concessionId" [disabled]="!blocForm.get('selectedSiteId')?.value" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white disabled:bg-slate-100">
+              <option value="">-- Choisir une concession --</option>
+              @for (concession of blocConcessions(); track concession.id) {
+                <option [value]="concession.id">{{ concession.name }} ({{ concession.code }})</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Code Bloc *</label>
+            <input type="text" formControlName="code" placeholder="Ex: BLKA" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nom du Bloc *</label>
+          <input type="text" formControlName="name" placeholder="Ex: Bloc A" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit" [disabled]="blocForm.invalid || loadingBloc"
+          class="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition">
+          Créer le Bloc
+        </button>
+      </form>
+    </section>
+
+    <!-- 4. CRÉATION D'AVENUE -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+      <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 text-sm font-bold">4</span>
+        Nouvelle Avenue
+      </h2>
+      <form [formGroup]="avenueForm" (ngSubmit)="createAvenue()" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">1. Filtrer par Site</label>
+            <select formControlName="selectedSiteId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="">-- Choisir un site --</option>
+              @for (site of sites(); track site.id) {
+                <option [value]="site.id">{{ site.name }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">2. Filtrer par Concession</label>
+            <select formControlName="selectedConcessionId" [disabled]="!avenueForm.get('selectedSiteId')?.value" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white disabled:bg-slate-100">
+              <option value="">-- Choisir une concession --</option>
+              @for (concession of avenueConcessions(); track concession.id) {
+                <option [value]="concession.id">{{ concession.name }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">3. Bloc Parent *</label>
+            <select formControlName="blocId" [disabled]="!avenueForm.get('selectedConcessionId')?.value" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white disabled:bg-slate-100">
+              <option value="">-- Choisir un bloc --</option>
+              @for (bloc of avenueBlocs(); track bloc.id) {
+                <option [value]="bloc.id">{{ bloc.name }} ({{ bloc.code }})</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Code Avenue *</label>
+            <input type="text" formControlName="code" placeholder="Ex: AV1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nom de l'Avenue *</label>
+            <input type="text" formControlName="name" placeholder="Ex: Avenue de la Paix" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <button type="submit" [disabled]="avenueForm.invalid || loadingAvenue"
+          class="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition">
+          Créer l'Avenue
+        </button>
+      </form>
+    </section>
+
+  </div>
+</div>

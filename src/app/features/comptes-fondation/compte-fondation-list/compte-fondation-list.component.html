@@ -1,0 +1,130 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <!-- En-tête -->
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-200 gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Comptes de Trésorerie & Fondation</h1>
+      <p class="text-sm text-slate-500 mt-1">Gestion des comptes bancaires, caisses et structures financières de la Fondation EL-SHADDAÏ/MBA.</p>
+    </div>
+    <button (click)="openCreateModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">
+      <i class="pi pi-plus"></i> Nouveau Compte
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="bg-white p-12 rounded-2xl text-center text-slate-400 shadow-sm border border-slate-200">
+      <i class="pi pi-spin pi-spinner text-2xl mb-2"></i>
+      <p class="text-sm">Chargement des comptes de trésorerie...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+      {{ errorMessage() }}
+    </div>
+  } @else {
+    <!-- Tableau des comptes -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="p-4">Intitulé du Compte</th>
+              <th class="p-4">N° de Compte</th>
+              <th class="p-4">Devise</th>
+              <th class="p-4 text-right">Solde Actuel</th>
+              <th class="p-4">Statut</th>
+              <th class="p-4 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+            @if (comptes().length === 0) {
+              <tr>
+                <td colspan="6" class="p-8 text-center text-slate-400 italic">Aucun compte de trésorerie enregistré.</td>
+              </tr>
+            } @else {
+              @for (compte of comptes(); track compte.id) {
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="p-4 font-semibold text-slate-900">
+                    {{ compte.nom }}
+                    @if (compte.description) {
+                      <span class="block text-xs font-normal text-slate-500 mt-0.5">{{ compte.description }}</span>
+                    }
+                  </td>
+                  <td class="p-4 font-mono text-slate-600">{{ compte.numeroCompte }}</td>
+                  <td class="p-4 font-mono font-bold text-slate-800">{{ compte.devise }}</td>
+                  <td class="p-4 text-right font-bold text-slate-900">{{ compte.soldeActuel | number:'1.2-2' }} {{ compte.devise }}</td>
+                  <td class="p-4">
+                    <span [class]="compte.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border shadow-2xs">
+                      <span class="w-1.5 h-1.5 rounded-full" [ngClass]="compte.isActive ? 'bg-emerald-500' : 'bg-red-500'"></span>
+                      {{ compte.isActive ? 'Actif' : 'Inactif' }}
+                    </span>
+                  </td>
+                  <td class="p-4 text-center space-x-2">
+                    <button (click)="openEditModal(compte)" class="text-indigo-600 hover:text-indigo-900 p-2 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition" title="Modifier">
+                      <i class="pi pi-pencil"></i>
+                    </button>
+                    <button (click)="toggleStatut(compte)" [title]="compte.isActive ? 'Désactiver' : 'Activar'" [class]="compte.isActive ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'" class="p-2 rounded-lg transition">
+                      <i [class]="compte.isActive ? 'pi pi-ban' : 'pi pi-check'"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Modale de Création / Modification -->
+  @if (showModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <h3 class="font-bold text-slate-900">{{ isEditing() ? 'Modifier le Compte' : 'Nouveau Compte de Trésorerie' }}</h3>
+          <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times"></i></button>
+        </div>
+        
+        <form [formGroup]="compteForm" (ngSubmit)="saveCompte()" class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nom du Compte / Caisse *</label>
+            <input type="text" formControlName="nom" placeholder="Ex: Compte Principal USD" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Numéro de Compte *</label>
+            <input type="text" formControlName="numeroCompte" placeholder="Ex: CD01 0000..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Devise *</label>
+              <select formControlName="devise" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="USD">USD ($)</option>
+                <option value="CDF">CDF (FC)</option>
+                <option value="EUR">EUR (€)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Solde Initial / Actuel *</label>
+              <input type="number" step="0.01" formControlName="soldeActuel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Description / Notes</label>
+            <textarea formControlName="description" rows="2" placeholder="Informations complémentaires..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></textarea>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <input type="checkbox" formControlName="isActive" id="isActive" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            <label for="isActive" class="text-sm font-medium text-slate-700">Compte Actif (disponible pour les encaissements)</label>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <button type="button" (click)="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Annuler</button>
+            <button type="submit" [disabled]="compteForm.invalid" class="bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] text-white px-4 py-2 rounded-xl text-sm font-semibold transition disabled:opacity-50">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

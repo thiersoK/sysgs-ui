@@ -1,0 +1,38 @@
+<div class="pat-container">
+  <!-- En-tête institutionnel du module Patrimoine -->
+  <div class="pat-header">
+    <div>
+      <h1 class="pat-title">Module Patrimoine Foncier</h1>
+      <p class="pat-subtitle">
+        Fondation EL-SHADDAÏ/MBA — Gestion hiérarchique, cartographie et administration des actifs immobiliers.
+      </p>
+    </div>
+
+    <!-- Système d'onglets de navigation interne -->
+    <nav class="pat-nav" aria-label="Navigation du module Patrimoine">
+      <a
+        routerLink="/patrimoine/patrimoine"
+        routerLinkActive="pat-tab--active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="pat-tab"
+      >
+        <i class="pi pi-map"></i>
+        Cartographie &amp; Parcelles
+      </a>
+
+      <a
+        routerLink="/patrimoine/admin"
+        routerLinkActive="pat-tab--active"
+        class="pat-tab"
+      >
+        <i class="pi pi-cog"></i>
+        Administration &amp; Référentiels Excel
+      </a>
+    </nav>
+  </div>
+
+  <!-- Zone d'affichage dynamique des sous-composants (router-outlet enfant) -->
+  <main class="pat-outlet">
+    <router-outlet></router-outlet>
+  </main>
+</div>

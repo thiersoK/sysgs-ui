@@ -1,0 +1,115 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <!-- En-tête -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--color-surface-200)] pb-4 gap-4">
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold text-[var(--color-surface-900)] tracking-tight">Fiche Détaillée du Souscripteur</h1>
+      <p class="text-xs md:text-sm text-[var(--color-surface-700)] mt-1">Consultation du dossier d'identité, des ayants droit et des pièces jointes[cite: 1].</p>
+    </div>
+    <button routerLink="/souscripteurs" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">
+      <i class="pi pi-arrow-left"></i> Retour à la liste
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="p-8 md:p-12 text-center text-[var(--color-surface-700)] bg-white rounded-[var(--radius-2xl)] border border-[var(--color-surface-200)] shadow-[var(--shadow-card)]">
+      <i class="pi pi-spin pi-spinner text-2xl mb-2 text-[var(--color-brand-600)]"></i>
+      <p class="text-sm">Chargement de la fiche...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="p-4 bg-[var(--color-danger-50)] border border-[var(--color-danger-600)]/30 text-[var(--color-danger-700)] text-sm rounded-[var(--radius-2xl)] shadow-2xs">
+      {{ errorMessage() }}
+    </div>
+  } @else if (souscripteur(); as s) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Bloc Informations Générales -->
+      <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white p-4 sm:p-6 rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--color-surface-200)] space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-surface-100)] pb-3">
+            <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-brand-700)] bg-[var(--color-brand-50)] px-3 py-1 rounded-full border border-[var(--color-brand-200)] w-fit">
+              Matricule : {{ s.matriculeClient }}
+            </span>
+            <span [class]="s.typeSouscripteur === 'PERSONNE_PHYSIQUE' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200'"
+                  class="px-3 py-1 rounded-full text-xs font-semibold border w-fit">
+              {{ s.typeSouscripteur === 'PERSONNE_PHYSIQUE' ? 'Personne Physique' : 'Personne Morale' }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div>
+              <span class="block text-xs font-semibold text-[var(--color-surface-700)] uppercase tracking-wider">Désignation / Nom</span>
+              <p class="font-bold text-[var(--color-surface-900)] mt-0.5 text-base break-words">{{ s.designation }}</p>
+            </div>
+            <div>
+              <span class="block text-xs font-semibold text-[var(--color-surface-700)] uppercase tracking-wider">Téléphone</span>
+              <p class="font-medium text-[var(--color-surface-800)] mt-0.5 font-mono text-xs break-words">{{ s.telephone }}</p>
+            </div>
+            <div>
+              <span class="block text-xs font-semibold text-[var(--color-surface-700)] uppercase tracking-wider">Email</span>
+              <p class="font-medium text-[var(--color-surface-800)] mt-0.5 break-all">{{ s.email || 'Non renseigné' }}</p>
+            </div>
+            <div>
+              <span class="block text-xs font-semibold text-[var(--color-surface-700)] uppercase tracking-wider">Adresse Physique</span>
+              <p class="font-medium text-[var(--color-surface-800)] mt-0.5 break-words">{{ s.adresse }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Ayants Droit (si présents) -->
+        @if (s.ayantsDroit && s.ayantsDroit.length > 0) {
+          <div class="bg-white p-4 sm:p-6 rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--color-surface-200)] space-y-4">
+            <h3 class="text-sm font-bold text-[var(--color-surface-900)] uppercase tracking-wider text-[var(--color-brand-700)]">Ayants Droit Déclarés</h3>
+            <div class="divide-y divide-[var(--color-surface-100)]">
+              @for (a of s.ayantsDroit; track a.nomComplet) {
+                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                  <div>
+                    <p class="font-semibold text-[var(--color-surface-900)] break-words">{{ a.nomComplet }}</p>
+                    <p class="text-xs text-[var(--color-surface-700)]">Lien : {{ a.lienParente }} | Tél : {{ a.telephone || 'N/A' }}</p>
+                  </div>
+                  <span class="text-xs font-bold text-[var(--color-brand-700)] bg-[var(--color-brand-50)] px-2.5 py-1 rounded-[var(--radius-xl)] border border-[var(--color-brand-200)] w-fit">
+                    Part : {{ a.pourcentagePart }}%
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Bloc Pièces Justificatives (Cloud Storage) -->
+      <div class="space-y-6">
+        <div class="bg-white p-4 sm:p-6 rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--color-surface-200)] space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-[var(--color-surface-900)] uppercase tracking-wider text-[var(--color-brand-700)]">Pièces Jointes</h3>
+            
+            <!-- Bouton d'ajout de document moderne -->
+            <label class="cursor-pointer inline-flex items-center gap-1.5 bg-[var(--color-brand-50)] hover:bg-[var(--color-brand-100)] text-[var(--color-brand-700)] px-3 py-1.5 rounded-[var(--radius-xl)] text-xs font-semibold border border-[var(--color-brand-200)] transition shrink-0">
+              <i class="pi pi-upload"></i>
+              <span>{{ uploading() ? 'Téléversement...' : 'Ajouter' }}</span>
+              <input type="file" class="hidden" (change)="onFileSelected($event)" [disabled]="uploading()" />
+            </label>
+          </div>
+          
+          @if (documents().length === 0) {
+            <p class="text-xs text-[var(--color-surface-700)] italic">Aucun document scanné rattaché à ce dossier.</p>
+          } @else {
+            <div class="space-y-2">
+              @for (doc of documents(); track doc.id) {
+                <div class="p-3 bg-[var(--color-surface-50)] rounded-[var(--radius-xl)] border border-[var(--color-surface-200)] flex items-center justify-between gap-2">
+                  <div class="truncate min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-[var(--color-surface-900)] truncate">{{ doc.fileName }}</p>
+                    <p class="text-[10px] text-[var(--color-surface-700)]">{{ (doc.fileSize! / 1024).toFixed(1) }} Ko</p>
+                  </div>
+                  <button (click)="downloadDocument(doc.id!, doc.fileName!)" class="inline-flex items-center justify-center text-[var(--color-brand-700)] hover:text-[var(--color-brand-800)] p-2 bg-[var(--color-brand-50)] hover:bg-[var(--color-brand-100)] rounded-[var(--radius-xl)] border border-[var(--color-brand-200)] shrink-0 transition" title="Télécharger">
+                    <i class="pi pi-download text-xs"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+  }
+</div>

@@ -1,0 +1,5898 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SYS-GS - Système de Gestion des Souscripteurs API",
+    "description": "API REST pour la gestion du patrimoine foncier et du suivi financier de la Fondation EL-SHADDAÏ/MBA",
+    "contact": {
+      "name": "Support Technique SYS-GS",
+      "email": "tech@elshaddai.cd"
+    },
+    "license": {
+      "name": "Propriétaire",
+      "url": "https://elshaddai.cd"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Journal d'Audit (Audit Trail)",
+      "description": "Consultation sécurisée et immuable des traces d'activité système"
+    },
+    {
+      "name": "Utilisateurs",
+      "description": "Endpoints de gestion des utilisateurs, des rôles et des permissions"
+    },
+    {
+      "name": "Gestion des Encaissements",
+      "description": "Endpoints d'enregistrement et d'annulation des encaissements financiers"
+    },
+    {
+      "name": "Rapports et Exports",
+      "description": "Endpoints d'exportation des rapports d'activité (Ventes, Recouvrement, Patrimoine) en PDF et Excel"
+    },
+    {
+      "name": "Souscripteurs",
+      "description": "Gestion des souscripteurs"
+    },
+    {
+      "name": "Module B - Gestion des Souscriptions et Contrats",
+      "description": "Endpoints de gestion du cycle de vie des dossiers de souscription, attribution de parcelles et contrats"
+    },
+    {
+      "name": "Gestion des Imputations",
+      "description": "Endpoints de consultation des imputations de paiements sur les échéances"
+    },
+    {
+      "name": "Tableau de Bord Décisionnel (BI)",
+      "description": "Endpoints de restitution des indicateurs clés de performance et de pilotage stratégique"
+    },
+    {
+      "name": "Vérification Publique des Reçus",
+      "description": "Endpoint public de contrôle d'authenticité des reçus par empreinte SHA-256"
+    },
+    {
+      "name": "Gestion des Échéanciers",
+      "description": "Endpoints de planification et de suivi des échéances de paiement"
+    },
+    {
+      "name": "Gestion du Recouvrement",
+      "description": "Endpoints de suivi des impayés et de la balance âgée des créances"
+    },
+    {
+      "name": "Authentification",
+      "description": "Endpoints d'authentification et gestion des jetons JWT"
+    },
+    {
+      "name": "Vérification Publique des Attestations",
+      "description": "Endpoint public de contrôle d'authenticité des attestations de paiement complet par empreinte SHA-256"
+    },
+    {
+      "name": "Gestion Documentaire",
+      "description": "API pour le téléversement, le stockage et la consultation des pièces jointes et documents"
+    },
+    {
+      "name": "Gestion des Comptes de la Fondation",
+      "description": "Endpoints de gestion de la trésorerie et des comptes"
+    }
+  ],
+  "paths": {
+    "/api/v1/users/{id}": {
+      "get": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Obtenir un utilisateur par ID",
+        "description": "Retourne le détail complet d'un utilisateur à partir de son identifiant UUID",
+        "operationId": "getUserById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Mettre à jour un utilisateur",
+        "description": "Permet de modifier les informations personnelles, le statut ou les rôles d'un utilisateur",
+        "operationId": "updateUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Désactiver un utilisateur",
+        "description": "Passe le compte d'un utilisateur au statut INACTIF sans supprimer physiquement ses données",
+        "operationId": "deleteUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscriptions/{id}/validate": {
+      "put": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Valider un dossier de souscription",
+        "description": "Confirme le dossier et verrouille l'attribution définitive de la parcelle.",
+        "operationId": "validateDossier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscriptions/{id}/suspend": {
+      "put": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Suspendre un dossier de souscription",
+        "description": "Met en pause le dossier suite à un événement ou un litige avec motif optionnel.",
+        "operationId": "suspendDossier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "motif",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscriptions/{id}/reactivate": {
+      "put": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Réactiver un dossier suspendu",
+        "description": "Remet un dossier suspendu au statut actif/en cours.",
+        "operationId": "reactivateDossier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscriptions/{id}/cancel": {
+      "put": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Annuler un dossier et libérer la parcelle",
+        "description": "Déclenche l'événement d'annulation, archive le dossier, remet immédiatement la parcelle au statut DISPONIBLE et gère la régulation financière (REMBOURSEMENT ou TRANSFERT) si des paiements existent.",
+        "operationId": "cancelDossier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "motif",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modeRegul",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dossierCibleId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscripteurs/{id}": {
+      "get": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Obtenir un souscripteur par ID",
+        "description": "Retourne les détails d'un souscripteur à partir de son identifiant UUID",
+        "operationId": "getSouscripteurById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Modifier un souscripteur",
+        "description": "Met à jour les informations et ayants droit d'un souscripteur",
+        "operationId": "updateSouscripteur",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SouscripteurUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Supprimer un souscripteur",
+        "description": "Supprime un souscripteur à partir de son identifiant UUID",
+        "operationId": "deleteSouscripteur",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscripteurs/{id}/unarchive": {
+      "put": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Réactiver un souscripteur archivé",
+        "description": "Restaure une fiche souscripteur archivée.",
+        "operationId": "unarchiveSouscripteur",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscripteurs/{id}/archive": {
+      "put": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Archiver logiquement un souscripteur",
+        "description": "Désactive/archive la fiche souscripteur sans la supprimer physiquement afin de préserver l'historique et la traçabilité.",
+        "operationId": "archiveSouscripteur",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "motif",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{id}": {
+      "get": {
+        "tags": [
+          "role-controller"
+        ],
+        "operationId": "getRoleById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "role-controller"
+        ],
+        "operationId": "updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "role-controller"
+        ],
+        "operationId": "deleteRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/permissions/{id}": {
+      "get": {
+        "tags": [
+          "permission-controller"
+        ],
+        "operationId": "getPermissionById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "permission-controller"
+        ],
+        "operationId": "updatePermission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "permission-controller"
+        ],
+        "operationId": "deletePermission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/comptes-fondation/{id}": {
+      "get": {
+        "tags": [
+          "Gestion des Comptes de la Fondation"
+        ],
+        "summary": "Récupérer les détails d'un compte par son ID",
+        "operationId": "getCompteById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteFondationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Gestion des Comptes de la Fondation"
+        ],
+        "summary": "Modifier un compte de trésorerie existant",
+        "operationId": "modifierCompte",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompteFondationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteFondationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Lister les utilisateurs",
+        "description": "Retourne la liste paginée des utilisateurs du système avec options de tri et filtrage",
+        "operationId": "getAllUsers",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "dateCreation"
+            }
+          },
+          {
+            "name": "sortDir",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "desc"
+            }
+          },
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIF",
+                "INACTIF",
+                "BLOQUE",
+                "SUSPENDU"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePageUserResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Créer un nouvel utilisateur",
+        "description": "Permet de créer un nouvel utilisateur du système avec attribution de ses rôles",
+        "operationId": "createUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscriptions": {
+      "get": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Lister tous les dossiers de souscription",
+        "description": "Retourne une liste paginée des dossiers avec options de tri.",
+        "operationId": "getAllDossiers",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePageDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Initier un nouveau dossier de souscription",
+        "description": "Lie un souscripteur et une parcelle disponible, calcule le montant total et initialise le dossier.",
+        "operationId": "createDossier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DossierSouscriptionCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Données invalides ou parcelle non disponible",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Dossier de souscription initié avec succès",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscripteurs": {
+      "get": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Lister les souscripteurs",
+        "description": "Récupère une liste paginée des souscripteurs avec tri.",
+        "operationId": "getAllSouscripteurs",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "description": "Inclure les souscripteurs archivés",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Index de la page (commence à 0)",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Nombre d'éléments par page",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Critère de tri au format `propriété,direction` (ex: `createdAt,desc` ou `nom,asc`)",
+            "schema": {
+              "type": "string",
+              "default": "createdAt,desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePageSouscripteurResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Souscripteurs"
+        ],
+        "summary": "Créer un souscripteur",
+        "description": "Permet de créer un souscripteur (Personne physique ou morale)",
+        "operationId": "createSouscripteur",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SouscripteurCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "tags": [
+          "role-controller"
+        ],
+        "operationId": "getAllRoles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoleResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "role-controller"
+        ],
+        "operationId": "createRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/permissions": {
+      "get": {
+        "tags": [
+          "permission-controller"
+        ],
+        "operationId": "getAllPermissions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "permission-controller"
+        ],
+        "operationId": "createPermission",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/sites": {
+      "get": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "getAllSites",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListSiteResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "createSite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSiteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/concessions": {
+      "post": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "createConcession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConcessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConcessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/blocs": {
+      "post": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "createBloc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlocRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBlocResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/avenues": {
+      "post": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "createAvenue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvenueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAvenueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/import": {
+      "post": {
+        "tags": [
+          "patrimoine-import-controller"
+        ],
+        "operationId": "importPatrimoineExcel",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseImportReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parcelles": {
+      "get": {
+        "tags": [
+          "parcelle-controller"
+        ],
+        "operationId": "searchParcelles",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "concessionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "blocId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "avenueId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DISPONIBLE",
+                "RESERVEE",
+                "SOUS_COMPROMIS",
+                "VENDUE",
+                "LITIGIEUSE",
+                "INACTIF"
+              ]
+            }
+          },
+          {
+            "name": "minPrix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "minSuperficie",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxSuperficie",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "searchKeyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "matricule,ASC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePageParcelleResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "parcelle-controller"
+        ],
+        "operationId": "createParcelle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelleCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseParcelleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paiements": {
+      "post": {
+        "tags": [
+          "Gestion des Encaissements"
+        ],
+        "summary": "Enregistrer un nouvel encaissement",
+        "operationId": "enregistrerPaiement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaiementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaiementResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paiements/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Gestion des Encaissements"
+        ],
+        "summary": "Annuler/Contrepasser un paiement existant",
+        "operationId": "annulerPaiement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "motif",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaiementResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/upload": {
+      "post": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Téléverser un nouveau document",
+        "description": "Stocke le fichier physique dans Supabase Storage et enregistre ses métadonnées dans la BDD",
+        "operationId": "uploadDocument",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "query",
+            "description": "Type de l'entité liée (ex: SOUSCRIPTEUR, CONTRAT)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "description": "UUID de l'entité liée",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Fichier à téléverser"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/refresh-view": {
+      "post": {
+        "tags": [
+          "Tableau de Bord Décisionnel (BI)"
+        ],
+        "summary": "Rafraîchir manuellement la vue matérialisée BI",
+        "operationId": "refreshDashboardView",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contrats/{numeroDossier}/echeancier/mensuel": {
+      "post": {
+        "tags": [
+          "Gestion des Échéanciers"
+        ],
+        "summary": "Générer un échéancier mensuel automatique pour un dossier",
+        "operationId": "genererEcheancierMensuel",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nombreMois",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "datePremiereEcheance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPaymentInstallment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contentieux": {
+      "post": {
+        "tags": [
+          "contentieux-controller"
+        ],
+        "operationId": "creer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentieuxCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentieuxResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comptes-fondation": {
+      "get": {
+        "tags": [
+          "Gestion des Comptes de la Fondation"
+        ],
+        "summary": "Lister tous les comptes de trésorerie",
+        "operationId": "getAllComptes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompteFondationResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Gestion des Comptes de la Fondation"
+        ],
+        "summary": "Créer un nouveau compte de trésorerie",
+        "operationId": "creerCompte",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompteFondationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteFondationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/avenants": {
+      "post": {
+        "tags": [
+          "avenant-controller"
+        ],
+        "operationId": "creer_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvenantCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvenantResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Rafraîchir le jeton JWT",
+        "description": "Génère un nouveau jeton d'accès à partir d'un jeton de rafraîchissement valide",
+        "operationId": "refreshToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseJwtResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Se connecter au système",
+        "description": "Authentifie un utilisateur et retourne un jeton d'accès JWT ainsi qu'un jeton de rafraîchissement",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseJwtResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/status": {
+      "patch": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Modifier le statut d'un utilisateur",
+        "description": "Permet d'activer, bloquer ou suspendre un compte utilisateur",
+        "operationId": "changeStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIF",
+                "INACTIF",
+                "BLOQUE",
+                "SUSPENDU"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/reset-password": {
+      "patch": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Réinitialiser le mot de passe d'un utilisateur",
+        "description": "Permet à un administrateur de réinitialiser le mot de passe d'un utilisateur cible",
+        "operationId": "resetPasswordByAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/change-password": {
+      "patch": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Changer mon mot de passe",
+        "description": "Permet à l'utilisateur actuellement connecté de modifier son mot de passe",
+        "operationId": "changePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parcelles/{id}/status": {
+      "patch": {
+        "tags": [
+          "parcelle-controller"
+        ],
+        "operationId": "updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "targetStatus",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DISPONIBLE",
+                "RESERVEE",
+                "SOUS_COMPROMIS",
+                "VENDUE",
+                "LITIGIEUSE",
+                "INACTIF"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseParcelleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contentieux/{id}/resoudre": {
+      "patch": {
+        "tags": [
+          "contentieux-controller"
+        ],
+        "operationId": "resoudreContentieux",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/comptes-fondation/{id}/status": {
+      "patch": {
+        "tags": [
+          "Gestion des Comptes de la Fondation"
+        ],
+        "summary": "Activer ou désactiver un compte",
+        "operationId": "changerStatutCompte",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/users/roles": {
+      "get": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Lister tous les rôles",
+        "description": "Retourne la liste complète des rôles et de leurs permissions associées",
+        "operationId": "getAllRoles_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRoleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/souscriptions/{id}": {
+      "get": {
+        "tags": [
+          "Module B - Gestion des Souscriptions et Contrats"
+        ],
+        "summary": "Obtenir un dossier par son ID",
+        "description": "Retourne le détail complet d'un dossier de souscription à partir de son identifiant UUID.",
+        "operationId": "getDossierById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "UUID du dossier de souscription",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDossierSouscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/ventes/pdf": {
+      "get": {
+        "tags": [
+          "Rapports et Exports"
+        ],
+        "summary": "Télécharger le rapport de synthèse des ventes au format PDF",
+        "operationId": "exportVentesPdf",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/ventes/excel": {
+      "get": {
+        "tags": [
+          "Rapports et Exports"
+        ],
+        "summary": "Exporter le rapport des ventes et encaissements (avec filtres de période optionnels)",
+        "operationId": "exportVentesExcel",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/recouvrement/excel": {
+      "get": {
+        "tags": [
+          "Rapports et Exports"
+        ],
+        "summary": "Exporter le rapport de la balance âgée et des arriérés au format Excel",
+        "operationId": "exportRecouvrementExcel",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/patrimoine/excel": {
+      "get": {
+        "tags": [
+          "Rapports et Exports"
+        ],
+        "summary": "Exporter l'inventaire physique et financier des parcelles par site au format Excel",
+        "operationId": "exportPatrimoineExcel",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recouvrement/balance-agee": {
+      "get": {
+        "tags": [
+          "Gestion du Recouvrement"
+        ],
+        "summary": "Obtenir la balance âgée des créances ventilée par ancienneté",
+        "operationId": "getBalanceAgee",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapTrancheAncienneteBigDecimal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/receipts/verify/{reference}": {
+      "get": {
+        "tags": [
+          "Vérification Publique des Reçus"
+        ],
+        "summary": "Vérifier l'authenticité d'un reçu de paiement par sa référence",
+        "operationId": "verifyReceipt",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/attestations/verify/{numeroDossier}": {
+      "get": {
+        "tags": [
+          "Vérification Publique des Attestations"
+        ],
+        "summary": "Vérifier l'authenticité d'une attestation de paiement complet par le numéro de dossier",
+        "operationId": "verifyAttestation",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/sites/{siteId}/concessions": {
+      "get": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "getConcessionsBySite",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListConcessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/concessions/{concessionId}/blocs": {
+      "get": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "getBlocsByConcession",
+        "parameters": [
+          {
+            "name": "concessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListBlocResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/blocs/{blocId}/avenues": {
+      "get": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "getAvenuesByBloc",
+        "parameters": [
+          {
+            "name": "blocId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAvenueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parcelles/{id}": {
+      "get": {
+        "tags": [
+          "parcelle-controller"
+        ],
+        "operationId": "getParcelleById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseParcelleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paiements/{id}": {
+      "get": {
+        "tags": [
+          "Gestion des Encaissements"
+        ],
+        "summary": "Obtenir les détails d'un paiement par son ID",
+        "operationId": "getPaiementById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaiementResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paiements/{id}/recu-s3": {
+      "get": {
+        "tags": [
+          "Gestion des Encaissements"
+        ],
+        "summary": "Récupérer et afficher le reçu de paiement stocké à distance sur Supabase S3",
+        "operationId": "recupererRecuSupabaseS3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paiements/{id}/recu-pdf": {
+      "get": {
+        "tags": [
+          "Gestion des Encaissements"
+        ],
+        "summary": "Télécharger directement le reçu PDF d'un paiement pour impression",
+        "operationId": "telechargerRecuPdfDirect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paiements/dossier/{numeroDossier}": {
+      "get": {
+        "tags": [
+          "Gestion des Encaissements"
+        ],
+        "summary": "Lister tous les paiements enregistrés pour un dossier spécifique",
+        "operationId": "getPaiementsByDossier",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPaiementResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{id}": {
+      "get": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Obtenir les métadonnées d'un document par son ID",
+        "operationId": "getDocumentMetadata",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Supprimer un document de la base et du stockage Supabase",
+        "operationId": "deleteDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{id}/download": {
+      "get": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Télécharger le contenu binaire du document",
+        "description": "Récupère le fichier binaire depuis Supabase Storage et le renvoie sous forme de flux sécurisé",
+        "operationId": "downloadDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/souscription/{numeroDossier}/fiche": {
+      "get": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Télécharger la fiche de souscription PDF d'un dossier",
+        "operationId": "downloadFicheSouscription",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/entity/{entityType}/{entityId}": {
+      "get": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Lister tous les documents associés à une entité",
+        "operationId": "getDocumentsByEntity",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/contrats/{numeroDossier}/releve": {
+      "get": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Télécharger le relevé individuel de compte PDF",
+        "operationId": "downloadReleveCompte",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/contrats/{numeroDossier}/attestation-paiement": {
+      "get": {
+        "tags": [
+          "Gestion Documentaire"
+        ],
+        "summary": "Télécharger l'attestation de paiement complet (Protégé par garde-fou solde = 0)",
+        "operationId": "downloadAttestationPaiementComplet",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "tags": [
+          "Tableau de Bord Décisionnel (BI)"
+        ],
+        "summary": "Récupérer les KPIs globaux du projet SYS-GS (CA Engagé, CA Encaissé, Taux de Recouvrement)",
+        "operationId": "getDashboardData",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDashboardKpiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contrats/{numeroDossier}/echeancier": {
+      "get": {
+        "tags": [
+          "Gestion des Échéanciers"
+        ],
+        "summary": "Consulter l'échéancier d'un dossier",
+        "operationId": "getEcheancier",
+        "parameters": [
+          {
+            "name": "numeroDossier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPaymentInstallment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contentieux/{id}/pdf": {
+      "get": {
+        "tags": [
+          "contentieux-controller"
+        ],
+        "operationId": "telechargerNoticePdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contentieux/dossier/{dossierId}": {
+      "get": {
+        "tags": [
+          "contentieux-controller"
+        ],
+        "operationId": "listerParDossier",
+        "parameters": [
+          {
+            "name": "dossierId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContentieuxResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comptes-fondation/actifs": {
+      "get": {
+        "tags": [
+          "Gestion des Comptes de la Fondation"
+        ],
+        "summary": "Lister uniquement les comptes actifs",
+        "operationId": "getComptesActifs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompteFondationResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/avenants/dossier/{dossierId}": {
+      "get": {
+        "tags": [
+          "avenant-controller"
+        ],
+        "operationId": "listerParDossier_1",
+        "parameters": [
+          {
+            "name": "dossierId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvenantResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-trail": {
+      "get": {
+        "tags": [
+          "Journal d'Audit (Audit Trail)"
+        ],
+        "summary": "Consulter le journal d'audit avec pagination et filtres",
+        "operationId": "getAuditLogs",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePageAuditTrail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/allocations/paiement/{paiementId}": {
+      "get": {
+        "tags": [
+          "Gestion des Imputations"
+        ],
+        "summary": "Obtenir les imputations réalisées pour un paiement",
+        "operationId": "getAllocationsByPaiement",
+        "parameters": [
+          {
+            "name": "paiementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPaymentAllocationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patrimoine/referentiels/sites/{siteId}": {
+      "delete": {
+        "tags": [
+          "referentiel-controller"
+        ],
+        "operationId": "deleteSite",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "UserUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "prenom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "telephone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9\\s-]{8,20}$"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "ACTIF",
+              "INACTIF",
+              "BLOQUE",
+              "SUSPENDU"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 2147483647,
+            "minLength": 8
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "email",
+          "nom",
+          "prenom"
+        ]
+      },
+      "ApiResponseUserResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/UserResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "telephone": {
+            "type": "string"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "ACTIF",
+              "INACTIF",
+              "BLOQUE",
+              "SUSPENDU"
+            ]
+          },
+          "derniereConnexion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateCreation": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateModification": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleResponse"
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "ApiResponseDossierSouscriptionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DossierSouscriptionResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DossierSouscriptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDossier": {
+            "type": "string"
+          },
+          "souscripteurId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "souscripteurDesignation": {
+            "type": "string"
+          },
+          "parcelleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parcelleMatricule": {
+            "type": "string"
+          },
+          "prixTotal": {
+            "type": "number"
+          },
+          "dureePrevueMois": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dateOuverture": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "EN_ATTENTE_VALIDATION",
+              "EN_COURS_DE_PAIEMENT",
+              "SOLDE",
+              "SUSPENDU",
+              "ANNULE"
+            ]
+          },
+          "notesContractuelles": {
+            "type": "string"
+          },
+          "agentInitiateurName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AyantDroitDTO": {
+        "type": "object",
+        "properties": {
+          "nomComplet": {
+            "type": "string"
+          },
+          "lienParente": {
+            "type": "string"
+          },
+          "telephone": {
+            "type": "string"
+          },
+          "pourcentagePart": {
+            "type": "number",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "lienParente",
+          "nomComplet",
+          "pourcentagePart"
+        ]
+      },
+      "SouscripteurUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "typeSouscripteur": {
+            "type": "string",
+            "enum": [
+              "PERSONNE_PHYSIQUE",
+              "PERSONNE_MORALE"
+            ]
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "postnom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "prenom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "dateNaissance": {
+            "type": "string",
+            "format": "date"
+          },
+          "lieuNaissance": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "typePieceIdentite": {
+            "type": "string",
+            "enum": [
+              "CARTE_ELECTEUR",
+              "PASSEPORT",
+              "PERMIS_CONDUIRE",
+              "CARTE_IDENTITE_NATIONALE",
+              "AUTRE"
+            ]
+          },
+          "numeroPieceIdentite": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "profession": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "raisonSociale": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 0
+          },
+          "formeJuridique": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "rccm": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "numeroImpot": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "representantLegal": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "fonctionRepresentant": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "telephone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{9,15}$"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "adresse": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "ayantsDroit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AyantDroitDTO"
+            }
+          }
+        },
+        "required": [
+          "adresse",
+          "telephone",
+          "typeSouscripteur"
+        ]
+      },
+      "ApiResponseSouscripteurResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SouscripteurResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SouscripteurResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "matriculeClient": {
+            "type": "string"
+          },
+          "typeSouscripteur": {
+            "type": "string",
+            "enum": [
+              "PERSONNE_PHYSIQUE",
+              "PERSONNE_MORALE"
+            ]
+          },
+          "designation": {
+            "type": "string"
+          },
+          "telephone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "adresse": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "archiveMotif": {
+            "type": "string"
+          },
+          "ayantsDroit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AyantDroitDTO"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoleUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "libelle": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "libelle"
+        ]
+      },
+      "PermissionUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "module": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "module"
+        ]
+      },
+      "PermissionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          }
+        }
+      },
+      "CompteFondationRequest": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "numeroCompte": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "devise": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 0
+          },
+          "soldeActuel": {
+            "type": "number"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "devise",
+          "nom",
+          "soldeActuel"
+        ]
+      },
+      "CompteFondationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "numeroCompte": {
+            "type": "string"
+          },
+          "devise": {
+            "type": "string"
+          },
+          "soldeActuel": {
+            "type": "number"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dateCreation": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateModification": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserCreateRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[a-zA-Z0-0._-]+$"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 2147483647,
+            "minLength": 8
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "prenom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "telephone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9\\s-]{8,20}$"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "ACTIF",
+              "INACTIF",
+              "BLOQUE",
+              "SUSPENDU"
+            ]
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "email",
+          "nom",
+          "password",
+          "prenom",
+          "roleIds",
+          "username"
+        ]
+      },
+      "DossierSouscriptionCreateRequest": {
+        "type": "object",
+        "properties": {
+          "souscripteurId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parcelleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dureePrevueMois": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 60,
+            "minimum": 1
+          },
+          "notesContractuelles": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dureePrevueMois",
+          "parcelleId",
+          "souscripteurId"
+        ]
+      },
+      "SouscripteurCreateRequest": {
+        "type": "object",
+        "properties": {
+          "typeSouscripteur": {
+            "type": "string",
+            "enum": [
+              "PERSONNE_PHYSIQUE",
+              "PERSONNE_MORALE"
+            ]
+          },
+          "nom": {
+            "type": "string"
+          },
+          "postnom": {
+            "type": "string"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "dateNaissance": {
+            "type": "string",
+            "format": "date"
+          },
+          "lieuNaissance": {
+            "type": "string"
+          },
+          "typePieceIdentite": {
+            "type": "string",
+            "enum": [
+              "CARTE_ELECTEUR",
+              "PASSEPORT",
+              "PERMIS_CONDUIRE",
+              "CARTE_IDENTITE_NATIONALE",
+              "AUTRE"
+            ]
+          },
+          "numeroPieceIdentite": {
+            "type": "string"
+          },
+          "profession": {
+            "type": "string"
+          },
+          "raisonSociale": {
+            "type": "string"
+          },
+          "formeJuridique": {
+            "type": "string"
+          },
+          "rccm": {
+            "type": "string"
+          },
+          "numeroImpot": {
+            "type": "string"
+          },
+          "representantLegal": {
+            "type": "string"
+          },
+          "fonctionRepresentant": {
+            "type": "string"
+          },
+          "telephone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{9,15}$"
+          },
+          "email": {
+            "type": "string"
+          },
+          "adresse": {
+            "type": "string"
+          },
+          "ayantsDroit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AyantDroitDTO"
+            }
+          }
+        },
+        "required": [
+          "adresse",
+          "telephone",
+          "typeSouscripteur"
+        ]
+      },
+      "RoleCreateRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "libelle": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "code",
+          "libelle"
+        ]
+      },
+      "PermissionCreateRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "module": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "code",
+          "module"
+        ]
+      },
+      "SiteRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ApiResponseSiteResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SiteResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SiteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConcessionRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "siteId"
+        ]
+      },
+      "ApiResponseConcessionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ConcessionResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConcessionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BlocRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "concessionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "concessionId",
+          "name"
+        ]
+      },
+      "ApiResponseBlocResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BlocResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BlocResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "concessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concessionName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AvenueRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "blocId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "blocId",
+          "code",
+          "name"
+        ]
+      },
+      "ApiResponseAvenueResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AvenueResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AvenueResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "blocId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blocName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseImportReportResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ImportReportResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImportReportResponse": {
+        "type": "object",
+        "properties": {
+          "totalRowsProcessed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sitesCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "concessionsCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blocsCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "avenuesCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parcellesCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parcellesIgnoredOrError": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ParcelleCreateRequest": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "numeroInterne": {
+            "type": "string"
+          },
+          "referenceCadastrale": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "largeur": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "longueur": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "prixUnitaireM2": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "avenueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observations": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "avenueId",
+          "largeur",
+          "longueur",
+          "numero",
+          "prixUnitaireM2",
+          "referenceCadastrale"
+        ]
+      },
+      "ApiResponseParcelleResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ParcelleResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ParcelleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "matricule": {
+            "type": "string"
+          },
+          "numero": {
+            "type": "string"
+          },
+          "numeroInterne": {
+            "type": "string"
+          },
+          "referenceCadastrale": {
+            "type": "string"
+          },
+          "largeur": {
+            "type": "number"
+          },
+          "longueur": {
+            "type": "number"
+          },
+          "superficie": {
+            "type": "number"
+          },
+          "prixUnitaireM2": {
+            "type": "number"
+          },
+          "prixTotal": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DISPONIBLE",
+              "RESERVEE",
+              "SOUS_COMPROMIS",
+              "VENDUE",
+              "LITIGIEUSE",
+              "INACTIF"
+            ]
+          },
+          "observations": {
+            "type": "string"
+          },
+          "avenueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "avenueName": {
+            "type": "string"
+          },
+          "blocName": {
+            "type": "string"
+          },
+          "concessionName": {
+            "type": "string"
+          },
+          "siteName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaiementRequest": {
+        "type": "object",
+        "properties": {
+          "numeroDossier": {
+            "type": "string"
+          },
+          "compteDestinataireId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "montant": {
+            "type": "number",
+            "minimum": 1
+          },
+          "datePaiement": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modePaiement": {
+            "type": "string",
+            "enum": [
+              "ESPECES",
+              "VIREMENT_BANCAIRE",
+              "CHEQUE",
+              "MOBILE_MONEY"
+            ]
+          },
+          "motif": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "compteDestinataireId",
+          "datePaiement",
+          "modePaiement",
+          "montant",
+          "numeroDossier"
+        ]
+      },
+      "ApiResponsePaiementResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PaiementResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaiementResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceRecu": {
+            "type": "string"
+          },
+          "dossierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceDossier": {
+            "type": "string"
+          },
+          "nomCompteDestinataire": {
+            "type": "string"
+          },
+          "montant": {
+            "type": "number"
+          },
+          "datePaiement": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modePaiement": {
+            "type": "string",
+            "enum": [
+              "ESPECES",
+              "VIREMENT_BANCAIRE",
+              "CHEQUE",
+              "MOBILE_MONEY"
+            ]
+          },
+          "referenceTransaction": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "VALIDE",
+              "ANNULE",
+              "EN_ATTENTE"
+            ]
+          },
+          "motif": {
+            "type": "string"
+          },
+          "nomAgentCaissier": {
+            "type": "string"
+          },
+          "soldeRestantDu": {
+            "type": "number"
+          }
+        }
+      },
+      "ApiResponseDocumentResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DocumentResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DocumentResponse": {
+        "type": "object",
+        "description": "Objet de réponse contenant les métadonnées d'un document stocké",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifiant unique du document",
+            "example": "9f1c7d2e-4b3a-4a11-8e99-123456789abc"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Nom original du fichier",
+            "example": "carte_identite_souscripteur.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "description": "Type MIME du document",
+            "example": "application/pdf"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Taille du fichier en octets",
+            "example": 1048576
+          },
+          "storageKey": {
+            "type": "string",
+            "description": "Clé de stockage interne MinIO / S3",
+            "example": "souscripteur/9f1c7d2e.../doc.pdf"
+          },
+          "entityType": {
+            "type": "string",
+            "description": "Type d'entité associée (ex: SOUSCRIPTEUR, CONTRAT, PAIEMENT)",
+            "example": "SOUSCRIPTEUR"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifiant unique de l'entité liée",
+            "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+          },
+          "uploadedBy": {
+            "type": "string",
+            "description": "Identifiant ou nom de l'utilisateur ayant téléversé le document",
+            "example": "admin.user"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Horodatage de création/téléversement"
+          }
+        }
+      },
+      "ApiResponseVoid": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListPaymentInstallment": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentInstallment"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaymentInstallment": {
+        "type": "object",
+        "properties": {
+          "createdBy": {
+            "type": "string"
+          },
+          "lastModifiedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroEcheance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dateEcheance": {
+            "type": "string",
+            "format": "date"
+          },
+          "montantPrevu": {
+            "type": "number"
+          },
+          "montantPaye": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "A_VENIR",
+              "ECHUE",
+              "PARTIELLEMENT_PAYEE",
+              "PAYEE",
+              "EN_RETARD"
+            ]
+          },
+          "dossierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDossier": {
+            "type": "string"
+          },
+          "montantRestant": {
+            "type": "number"
+          }
+        }
+      },
+      "ContentieuxCreateRequest": {
+        "type": "object",
+        "properties": {
+          "dossierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeContentieux": {
+            "type": "string",
+            "enum": [
+              "RAPPEL_RETARD",
+              "MISE_EN_DEMEURE",
+              "CONTENTIEUX_RESILIATION"
+            ]
+          },
+          "dateEmission": {
+            "type": "string",
+            "format": "date"
+          },
+          "echeancePaiement": {
+            "type": "string",
+            "format": "date"
+          },
+          "detailsRelance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dateEmission",
+          "dossierId",
+          "typeContentieux"
+        ]
+      },
+      "ContentieuxResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dossierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeContentieux": {
+            "type": "string",
+            "enum": [
+              "RAPPEL_RETARD",
+              "MISE_EN_DEMEURE",
+              "CONTENTIEUX_RESILIATION"
+            ]
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "EN_COURS",
+              "RESOLU",
+              "TRANSMIS_AVOCAT"
+            ]
+          },
+          "dateEmission": {
+            "type": "string",
+            "format": "date"
+          },
+          "echeancePaiement": {
+            "type": "string",
+            "format": "date"
+          },
+          "detailsRelance": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AvenantCreateRequest": {
+        "type": "object",
+        "properties": {
+          "dossierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeAvenant": {
+            "type": "string",
+            "enum": [
+              "REVISION_DUREE",
+              "REVISION_MONTANT",
+              "CHANGEMENT_PARCELLE",
+              "CONDITIONS_SPECIALES"
+            ]
+          },
+          "ancienneValeur": {
+            "type": "string"
+          },
+          "nouvelleValeur": {
+            "type": "string"
+          },
+          "motif": {
+            "type": "string"
+          },
+          "dateEffet": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "dateEffet",
+          "dossierId",
+          "motif",
+          "nouvelleValeur",
+          "typeAvenant"
+        ]
+      },
+      "AvenantResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dossierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeAvenant": {
+            "type": "string",
+            "enum": [
+              "REVISION_DUREE",
+              "REVISION_MONTANT",
+              "CHANGEMENT_PARCELLE",
+              "CONDITIONS_SPECIALES"
+            ]
+          },
+          "ancienneValeur": {
+            "type": "string"
+          },
+          "nouvelleValeur": {
+            "type": "string"
+          },
+          "motif": {
+            "type": "string"
+          },
+          "dateEffet": {
+            "type": "string",
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "ApiResponseJwtResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/JwtResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "JwtResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "usernameOrEmail": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "usernameOrEmail"
+        ]
+      },
+      "AdminResetPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string",
+            "maxLength": 2147483647,
+            "minLength": 8
+          }
+        },
+        "required": [
+          "newPassword"
+        ]
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "oldPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "maxLength": 2147483647,
+            "minLength": 8
+          }
+        },
+        "required": [
+          "newPassword",
+          "oldPassword"
+        ]
+      },
+      "ApiResponsePageUserResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PageObject"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PageObject": {
+        "type": "object",
+        "properties": {
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserResponse"
+            }
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageableObject": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paged": {
+            "type": "boolean"
+          },
+          "unpaged": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SortObject": {
+        "type": "object",
+        "properties": {
+          "empty": {
+            "type": "boolean"
+          },
+          "sorted": {
+            "type": "boolean"
+          },
+          "unsorted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseListRoleResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponsePageDossierSouscriptionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PageObject"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponsePageSouscripteurResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PageObject"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseMapTrancheAncienneteBigDecimal": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseMapStringObject": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListSiteResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListConcessionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConcessionResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListBlocResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlocResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListAvenueResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvenueResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponsePageParcelleResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PageObject"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListPaiementResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaiementResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListDocumentResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseDashboardKpiResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DashboardKpiResponse"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DashboardKpiResponse": {
+        "type": "object",
+        "properties": {
+          "totalSites": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalParcelles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parcellesDisponibles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parcellesReservees": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parcellesSousCompromis": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parcellesVendues": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parcellesLitigieuses": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalSouscripteurs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contratsActifs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "caEngage": {
+            "type": "number"
+          },
+          "caEncaisse": {
+            "type": "number"
+          },
+          "soldeRestantDu": {
+            "type": "number"
+          },
+          "tauxRecouvrementGlobal": {
+            "type": "number"
+          },
+          "ventesParSite": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteVenteStatResponse"
+            }
+          }
+        }
+      },
+      "SiteVenteStatResponse": {
+        "type": "object",
+        "properties": {
+          "siteName": {
+            "type": "string"
+          },
+          "nombreParcellesVendues": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "valeurTotaleVentes": {
+            "type": "number"
+          }
+        }
+      },
+      "Pageable": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "sort": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponsePageAuditTrail": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PageObject"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListPaymentAllocationResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationResponse"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaymentAllocationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paiementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceRecu": {
+            "type": "string"
+          },
+          "installmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroEcheance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "montantAlloue": {
+            "type": "number"
+          },
+          "dateAllocation": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "description": "Entrez le jeton JWT sous la forme : Bearer \u003Cvotre_token\u003E",
+        "name": "bearerAuth",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

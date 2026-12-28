@@ -1,0 +1,100 @@
+<div class="mx-auto max-w-7xl space-y-6">
+  <!-- En-tête -->
+  <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+    <h2 class="text-2xl font-bold text-slate-900">Rapports et Exports Officiels</h2>
+    <p class="text-sm text-slate-500 mt-1">Génération et téléchargement des états financiers, rapports de ventes, balances âgées et inventaires du patrimoine (PDF / Excel)</p>
+  </div>
+
+  <!-- Barre de Filtres Globaux (Optionnels) -->
+  <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Paramètres et Filtres des Exports</h3>
+    <form [formGroup]="filterForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Date Début (Période Ventes)</label>
+        <input type="date" formControlName="startDate" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Date Fin (Période Ventes)</label>
+        <input type="date" formControlName="endDate" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Filtrer par Site Foncier</label>
+        <select formControlName="siteId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+          <option value="">Tous les sites (Global)</option>
+          @for (site of sites(); track site.id) {
+            <option [value]="site.id">{{ site.name }} ({{ site.code }})</option>
+          }
+        </select>
+      </div>
+    </form>
+  </div>
+
+  <!-- Grille des Rapports Disponibles -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    
+    <!-- Carte 1 : Rapport des Ventes (PDF) -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+      <div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">PDF OFFICIEL</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Synthèse Globale des Ventes</h3>
+        <p class="text-sm text-slate-500 mt-1">Rapport PDF récapitulatif des attributions de parcelles et de la performance commerciale globale.</p>
+      </div>
+      <button 
+        (click)="downloadPdfVentes()" 
+        [disabled]="exporting() === 'ventes-pdf'"
+        class="w-full bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50">
+        <i class="pi pi-file-pdf text-red-400"></i>
+        {{ exporting() === 'ventes-pdf' ? 'Génération en cours...' : 'Télécharger le PDF des Ventes' }}
+      </button>
+    </div>
+
+    <!-- Carte 2 : Ventes & Encaissements (Excel) -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+      <div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">EXCEL ANALYTIQUE</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Ventes & Encaissements Détaillés</h3>
+        <p class="text-sm text-slate-500 mt-1">Export Excel complet des encaissements par caissier, mode de paiement et tranches de dates sélectionnées.</p>
+      </div>
+      <button 
+        (click)="downloadExcelVentes()" 
+        [disabled]="exporting() === 'ventes-excel'"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50">
+        <i class="pi pi-file-excel"></i>
+        {{ exporting() === 'ventes-excel' ? 'Exportation...' : 'Exporter le Rapport Ventes (Excel)' }}
+      </button>
+    </div>
+
+    <!-- Carte 3 : Balance Âgée & Recouvrement (Excel) -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+      <div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">EXCEL RECOUVREMENT</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Balance Âgée & Arriérés de Créances</h3>
+        <p class="text-sm text-slate-500 mt-1">Export des impayés ventilés par ancienneté (30J, 60J, 90J et plus) et par site foncier.</p>
+      </div>
+      <button 
+        (click)="downloadExcelRecouvrement()" 
+        [disabled]="exporting() === 'recouvrement-excel'"
+        class="w-full bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50">
+        <i class="pi pi-file-excel"></i>
+        {{ exporting() === 'recouvrement-excel' ? 'Exportation...' : 'Exporter la Balance Âgée (Excel)' }}
+      </button>
+    </div>
+
+    <!-- Carte 4 : Inventaire du Patrimoine (Excel) -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+      <div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">EXCEL PATRIMOINE</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Inventaire Physique & Financier</h3>
+        <p class="text-sm text-slate-500 mt-1">Export de l'état des parcelles (disponibles, réservées, vendues, litigieuses) par site et concession.</p>
+      </div>
+      <button 
+        (click)="downloadExcelPatrimoine()" 
+        [disabled]="exporting() === 'patrimoine-excel'"
+        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50">
+        <i class="pi pi-file-excel"></i>
+        {{ exporting() === 'patrimoine-excel' ? 'Exportation...' : 'Exporter l’Inventaire (Excel)' }}
+      </button>
+    </div>
+
+  </div>
+</div>

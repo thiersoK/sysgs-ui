@@ -1,0 +1,209 @@
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+  <!-- En-tête et Navigation par onglets -->
+  <div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-4 gap-4">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">Suivi Juridique & Recouvrement</h2>
+      <p class="text-sm text-slate-500">Traçabilité des avenants contractuels et gestion des mises en demeure (30J, 60J, 90J).</p>
+    </div>
+    <div class="flex bg-slate-100 p-1 rounded-xl">
+      <button (click)="activeTab.set('avenants')" 
+              [class]="activeTab() === 'avenants' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+              class="px-4 py-2 rounded-lg text-xs font-semibold transition">
+        Avenants Contractuels
+      </button>
+      <button (click)="activeTab.set('contentieux')" 
+              [class]="activeTab() === 'contentieux' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+              class="px-4 py-2 rounded-lg text-xs font-semibold transition">
+        Contentieux & Mises en Demeure
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="p-8 text-center text-slate-400">Chargement des données juridiques...</div>
+  } @else {
+    
+    <!-- ONGLET 1 : GESTION DES AVENANTS -->
+    @if (activeTab() === 'avenants') {
+      <div class="space-y-6">
+        <!-- Formulaire d'ajout d'avenant -->
+        <form [formGroup]="avenantForm" (ngSubmit)="onSubmitAvenant()" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600">Établir un nouvel avenant</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Type d'Avenant *</label>
+              <select formControlName="typeAvenant" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="REVISION_DUREE">Révision de la durée</option>
+                <option value="REVISION_MONTANT">Révision du montant</option>
+                <option value="CHANGEMENT_PARCELLE">Changement de parcelle</option>
+                <option value="CONDITIONS_SPECIALES">Conditions spéciales</option>
+              </select>
+            </div>
+            
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ancienne Valeur</label>
+              <input type="text" formControlName="ancienneValeur" 
+                     [placeholder]="selectedAvenantType() === 'REVISION_DUREE' ? 'Ex: 12 mois' : (selectedAvenantType() === 'REVISION_MONTANT' ? 'Ex: 50000' : 'Ancienne valeur...')" 
+                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">
+                @if (selectedAvenantType() === 'REVISION_DUREE') {
+                  Nouvelle Durée (en mois) *
+                } @else if (selectedAvenantType() === 'REVISION_MONTANT') {
+                  Nouveau Montant Total *
+                } @else if (selectedAvenantType() === 'CHANGEMENT_PARCELLE') {
+                  Numéro Interne de la Nouvelle Parcelle *
+                } @else {
+                  Nouvelles Conditions *
+                }
+              </label>
+              
+              @if (selectedAvenantType() === 'REVISION_DUREE') {
+                <input type="number" min="1" max="60" formControlName="nouvelleValeur" placeholder="Ex: 24" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              } @else if (selectedAvenantType() === 'REVISION_MONTANT') {
+                <input type="number" min="1" step="0.01" formControlName="nouvelleValeur" placeholder="Ex: 75000.00" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              } @else {
+                <input type="text" formControlName="nouvelleValeur" 
+                       [placeholder]="selectedAvenantType() === 'CHANGEMENT_PARCELLE' ? 'Ex: P-045 (Numéro interne)' : 'Détails des conditions...'" 
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Date d'effet *</label>
+              <input type="date" formControlName="dateEffet" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Motif juridique *</label>
+              <input type="text" formControlName="motif" placeholder="Raison de la modification..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" [disabled]="avenantForm.invalid" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-indigo-700 transition disabled:opacity-50">
+              Enregistrer l'Avenant
+            </button>
+          </div>
+        </form>
+
+        <!-- Historique des avenants -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Historique des versions et modifications</h3>
+          @if (avenants().length === 0) {
+            <p class="text-xs text-slate-400 italic">Aucun avenant enregistré pour ce dossier.</p>
+          } @else {
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+              @for (av of avenants(); track av.id) {
+                <div class="p-4 flex items-center justify-between text-sm hover:bg-slate-50 transition">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{{ av.typeAvenant }}</span>
+                      <span class="text-xs text-slate-400">Effet le : {{ av.dateEffet }}</span>
+                    </div>
+                    <p class="font-medium text-slate-900">Motif : {{ av.motif }}</p>
+                    <p class="text-xs text-slate-500">Modification : <span class="line-through text-red-500">{{ av.ancienneValeur || 'N/A' }}</span> ➔ <span class="font-semibold text-emerald-600">{{ av.nouvelleValeur }}</span></p>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ONGLET 2 : CONTENTIEUX & MISES EN DEMEURE -->
+    @if (activeTab() === 'contentieux') {
+      <div class="space-y-6">
+        <!-- Formulaire d'édition de mise en demeure -->
+        <form [formGroup]="contentieuxForm" (ngSubmit)="onSubmitContentieux()" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-600">Éditer une notification / mise en demeure</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Seuil de relance / Type *</label>
+              <select formControlName="typeContentieux" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="RAPPEL_RETARD">Rappel (30 Jours de retard)</option>
+                <option value="MISE_EN_DEMEURE">Mise en demeure (60 Jours)</option>
+                <option value="CONTENTIEUX_RESILIATION">Avis Contentieux / Résiliation (90 Jours)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Date d'émission *</label>
+              <input type="date" formControlName="dateEmission" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Échéance limite de paiement</label>
+              <input type="date" formControlName="echeancePaiement" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Détails de la relance / Observations</label>
+            <textarea formControlName="detailsRelance" rows="2" placeholder="Précisions sur les impayés constatés..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" [disabled]="contentieuxForm.invalid" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-amber-700 transition disabled:opacity-50">
+              Émettre la Mise en Demeure
+            </button>
+          </div>
+        </form>
+
+        <!-- Panneau d'actions de régularisation du dossier -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800">Gestion administrative du dossier</h4>
+            <p class="text-xs text-emerald-600">En cas de régularisation des arriérés, vous pouvez réactiver le dossier ou le solder.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button (click)="leverSuspension('EN_COURS_DE_PAIEMENT')" 
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">
+              Lever la Suspension (Reprise)
+            </button>
+            <button (click)="leverSuspension('SOLDE')" 
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm">
+              Clôturer / Solder le Dossier
+            </button>
+          </div>
+        </div>
+
+        <!-- Liste des contentieux émis -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Historique des relances et contentieux</h3>
+          @if (contentieux().length === 0) {
+            <p class="text-xs text-slate-400 italic">Aucun contentieux ni mise en demeure enregistré.</p>
+          } @else {
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+              @for (c of contentieux(); track c.id) {
+                <div class="p-4 flex items-center justify-between text-sm hover:bg-slate-50 transition">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{{ c.typeContentieux }}</span>
+                      <span [class]="c.statut === 'RESOLU' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'" class="px-2 py-0.5 rounded-full text-[10px] font-bold border">
+                        {{ c.statut }}
+                      </span>
+                      <span class="text-xs text-slate-400">Émis le : {{ c.dateEmission }}</span>
+                    </div>
+                    <p class="font-medium text-slate-900">{{ c.detailsRelance || 'Aucun détail supplémentaire.' }}</p>
+                    @if (c.echeancePaiement) {
+                      <p class="text-xs text-red-600 font-medium">À régler avant le : {{ c.echeancePaiement }}</p>
+                    }
+                  </div>
+                  <div>
+                    <button (click)="telechargerNoticeContentieux(c.id!)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      Imprimer la Notice
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

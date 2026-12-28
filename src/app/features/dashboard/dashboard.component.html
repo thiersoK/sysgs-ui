@@ -1,0 +1,97 @@
+<div class="bi-container">
+  <!-- En-tête -->
+  <div class="bi-header">
+    <div>
+      <h2 class="bi-title">Tableau de Bord Décisionnel (BI)</h2>
+      <p class="bi-subtitle">Indicateurs clés de performance et pilotage stratégique de la Fondation EL-SHADDAÏ/MBA</p>
+    </div>
+    <button
+      (click)="refreshView()"
+      [disabled]="refreshing()"
+      class="bi-btn-refresh">
+      <i class="pi pi-refresh" [class.animate-spin]="refreshing()"></i>
+      {{ refreshing() ? 'Actualisation de la vue...' : 'Rafraîchir la vue matérialisée' }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="bi-loading">
+      <i class="pi pi-spin pi-spinner mb-2 text-2xl text-brand-600"></i>
+      <p>Chargement des indicateurs décisionnels...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="bi-alert-error">
+      {{ errorMessage() }}
+    </div>
+  } @else {
+    <!-- Cartes KPI Principales -->
+    <div class="bi-kpi-grid">
+      <div class="bi-kpi-card">
+        <p class="bi-kpi-label">Chiffre d'Affaires Engagé</p>
+        <p class="bi-kpi-value">{{ kpiData()?.caEngage | number:'1.2-2' }} $</p>
+        <span class="mt-2 inline-block text-xs font-medium text-brand-600">
+          Total contrats actifs : {{ kpiData()?.contratsActifs }}
+        </span>
+      </div>
+
+      <div class="bi-kpi-card--success">
+        <p class="bi-kpi-label">Chiffre d'Affaires Encaissé</p>
+        <p class="bi-kpi-value--success">{{ kpiData()?.caEncaisse | number:'1.2-2' }} $</p>
+        <span class="mt-2 inline-block text-xs font-medium text-success-700">
+          Solde restant dû : {{ kpiData()?.soldeRestantDu | number:'1.2-2' }} $
+        </span>
+      </div>
+
+      <div class="bi-kpi-card">
+        <p class="bi-kpi-label">Taux de Recouvrement Global</p>
+        <p class="bi-kpi-value--brand">{{ kpiData()?.tauxRecouvrementGlobal | number:'1.1-1' }} %</p>
+        <span class="mt-2 inline-block text-xs font-medium text-surface-700">
+          (CA Encaissé / CA Engagé) × 100
+        </span>
+      </div>
+    </div>
+
+    <!-- Section Analytique : Volume et Valeur des Parcelles Vendues par Site -->
+    <div class="bi-section">
+      <div class="bi-section-header">
+        <h3 class="bi-section-title">Volume &amp; Performance des Ventes par Site Foncier</h3>
+        <p class="bi-subtitle mt-0.5">Répartition analytique des parcelles commercialisées et des montants générés par site</p>
+      </div>
+
+      <div class="bi-table-wrap">
+        <table class="bi-table">
+          <thead>
+            <tr class="bi-thead-row">
+              <th class="p-4 pl-6">Site Foncier</th>
+              <th class="p-4">Parcelles Vendues</th>
+              <th class="p-4 pr-6 text-right">Valeur Cumulée des Ventes ($)</th>
+            </tr>
+          </thead>
+          <tbody class="bi-tbody">
+            @if (!kpiData()?.ventesParSite || kpiData()?.ventesParSite?.length === 0) {
+              <tr>
+                <td colspan="3" class="p-8 text-center text-surface-700">
+                  Aucune donnée analytique de vente par site disponible.
+                </td>
+              </tr>
+            } @else {
+              @for (siteStat of kpiData()?.ventesParSite; track (siteStat.siteName + '-' + $index)) {
+                <tr class="bi-row">
+                  <td class="p-4 pl-6 font-medium text-surface-900">{{ siteStat.siteName }}</td>
+                  <td class="p-4">
+                    <span class="bi-badge-site">
+                      {{ siteStat.nombreParcellesVendues }} parcelles
+                    </span>
+                  </td>
+                  <td class="p-4 pr-6 text-right font-mono font-semibold tabular-nums text-surface-900">
+                    {{ siteStat.valeurTotaleVentes | number:'1.2-2' }} $
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

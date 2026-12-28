@@ -1,0 +1,108 @@
+<div class="flex h-screen bg-slate-50 font-sans overflow-hidden">
+     
+  <!-- Overlay mobile (fond sombre) -->
+  @if (isMobileMenuOpen) {
+    <div (click)="isMobileMenuOpen = false" class="fixed inset-0 z-40 bg-slate-900/50 md:hidden transition-opacity"></div>
+  }
+
+  <!-- Sidebar -->
+  <aside [class.translate-x-0]="isMobileMenuOpen" [class.-translate-x-full]="!isMobileMenuOpen" 
+         class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 flex flex-col shadow-2xl transform transition-transform duration-300 ease-in-out md:translate-x-0 md:static">
+    
+    <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-white tracking-wide">SYS-GS</h1>
+        <p class="text-xs text-slate-400 mt-1">Fondation EL-SHADDAÏ/MBA</p>
+      </div>
+      <button (click)="isMobileMenuOpen = false" class="md:hidden text-slate-400 hover:text-white transition">
+        <i class="pi pi-times text-xl"></i>
+      </button>
+    </div>
+    
+    <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'RESPONSABLE_FONCIER', 'AGENT_RECOUVREMENT', 'AGENT_CAISSIER', 'CONSULTANT'])) {
+        <a routerLink="/dashboard" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-chart-bar text-lg"></i> Tableau de bord
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'RESPONSABLE_FONCIER', 'CONSULTANT'])) {
+        <a routerLink="/patrimoine" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-map text-lg"></i> Patrimoine Foncier
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'RESPONSABLE_FONCIER', 'AGENT_CAISSIER', 'AGENT_RECOUVREMENT'])) {
+        <a routerLink="/souscripteurs" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-id-card text-lg"></i> Souscripteurs
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'RESPONSABLE_FONCIER', 'AGENT_CAISSIER'])) {
+        <a routerLink="/souscriptions" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-folder-open text-lg"></i> Souscriptions & Contrats
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'AGENT_CAISSIER'])) {
+        <a routerLink="/paiements" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-money-bill text-lg"></i> Encaissements & Paiements
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'AGENT_RECOUVREMENT', 'AGENT_CAISSIER'])) {
+        <a routerLink="/recouvrement" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-exclamation-circle text-lg"></i> Recouvrement
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'AGENT_CAISSIER'])) {
+        <a routerLink="/comptes" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-wallet text-lg"></i> Comptes Fondation
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR', 'RESPONSABLE_FONCIER', 'AGENT_RECOUVREMENT'])) {
+        <a routerLink="/rapports" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 transition text-sm">
+          <i class="pi pi-file-excel text-lg"></i> Rapports & Exports
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR'])) {
+        <a routerLink="/utilisateurs" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 hover:text-white transition text-sm">
+          <i class="pi pi-users text-lg"></i> Utilisateurs & Rôles
+        </a>
+      }
+      @if (hasAnyRole(['ADMINISTRATEUR_SYSTEME', 'ADMINISTRATEUR'])) {
+        <a routerLink="/audit" (click)="isMobileMenuOpen = false" routerLinkActive="bg-indigo-600 text-white font-semibold shadow-xs" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800 transition text-sm">
+          <i class="pi pi-eye text-lg"></i> Journal d'Audit
+        </a>
+      }
+    </nav>
+
+    <div class="p-4 border-t border-slate-800">
+      <button (click)="logout()" class="w-full flex items-center justify-center gap-2 bg-red-600/10 text-red-400 hover:bg-red-600 hover:text-white px-4 py-2.5 rounded-xl transition font-medium text-sm border border-red-500/20 shadow-2xs">
+        <i class="pi pi-power-off"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col overflow-hidden w-full">
+    <header class="h-16 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 md:px-8 shadow-xs">
+      <div class="flex items-center gap-3">
+        <!-- Bouton Hamburger encadré -->
+        <button (click)="isMobileMenuOpen = !isMobileMenuOpen" class="md:hidden p-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition shadow-2xs">
+          <i class="pi pi-bars text-lg"></i>
+        </button>
+        <span class="text-xs md:text-sm font-medium text-slate-500 truncate">Système de Gestion des Souscripteurs (SYS-GS)</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="text-right">
+          <p class="text-xs md:text-sm font-semibold text-slate-800">{{ user()?.prenom }} {{ user()?.nom }}</p>
+          <p class="text-[10px] md:text-xs text-slate-500">{{ getUserDisplayRole() }}</p>
+        </div>
+        <div class="w-9 h-9 md:w-10 md:h-10 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-bold text-sm shadow-2xs">
+          {{ user()?.prenom?.[0] || 'U' }}
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-4 md:p-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>
