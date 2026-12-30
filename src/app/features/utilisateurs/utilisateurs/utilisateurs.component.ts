@@ -641,7 +641,7 @@ export class UtilisateursComponent implements OnInit {
         finalize(() => this.loading.set(false))
       )
       .subscribe({
-        next: (res) => this.users.set(res.data?.content ?? []),
+        next: (res) => this.users.set(res.content ?? []),
         error: (err) => this.setError(err, 'Impossible de charger les utilisateurs.'),
       });
   }
