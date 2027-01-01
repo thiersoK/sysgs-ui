@@ -9,6 +9,7 @@ export interface UserResponse {
   email?: string;
   id?: string;
   nom?: string;
+  permissions?: Array<string>;
   prenom?: string;
   roles?: Array<RoleResponse>;
   statut?: 'ACTIF' | 'INACTIF' | 'BLOQUE' | 'SUSPENDU';

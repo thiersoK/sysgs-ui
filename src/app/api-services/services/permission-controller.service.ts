@@ -22,6 +22,10 @@ import { PermissionResponse } from '../models/permission-response';
 import { updatePermission } from '../fn/permission-controller/update-permission';
 import { UpdatePermission$Params } from '../fn/permission-controller/update-permission';
 
+
+/**
+ * Gestion des permissions RBAC
+ */
 @Injectable({ providedIn: 'root' })
 export class PermissionControllerService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
@@ -32,6 +36,10 @@ export class PermissionControllerService extends BaseService {
   static readonly GetPermissionByIdPath = '/api/v1/permissions/{id}';
 
   /**
+   * Obtenir une permission par ID.
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `getPermissionById()` instead.
    *
@@ -43,6 +51,10 @@ export class PermissionControllerService extends BaseService {
   }
 
   /**
+   * Obtenir une permission par ID.
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `getPermissionById$Response()` instead.
    *
@@ -59,6 +71,10 @@ export class PermissionControllerService extends BaseService {
   static readonly UpdatePermissionPath = '/api/v1/permissions/{id}';
 
   /**
+   * Mettre à jour une permission.
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `updatePermission()` instead.
    *
@@ -70,6 +86,10 @@ export class PermissionControllerService extends BaseService {
   }
 
   /**
+   * Mettre à jour une permission.
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `updatePermission$Response()` instead.
    *
@@ -86,6 +106,10 @@ export class PermissionControllerService extends BaseService {
   static readonly DeletePermissionPath = '/api/v1/permissions/{id}';
 
   /**
+   * Supprimer une permission.
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `deletePermission()` instead.
    *
@@ -97,6 +121,10 @@ export class PermissionControllerService extends BaseService {
   }
 
   /**
+   * Supprimer une permission.
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `deletePermission$Response()` instead.
    *
@@ -113,6 +141,10 @@ export class PermissionControllerService extends BaseService {
   static readonly GetAllPermissionsPath = '/api/v1/permissions';
 
   /**
+   * Lister toutes les permissions.
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `getAllPermissions()` instead.
    *
@@ -124,6 +156,10 @@ export class PermissionControllerService extends BaseService {
   }
 
   /**
+   * Lister toutes les permissions.
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `getAllPermissions$Response()` instead.
    *
@@ -140,6 +176,10 @@ export class PermissionControllerService extends BaseService {
   static readonly CreatePermissionPath = '/api/v1/permissions';
 
   /**
+   * Créer une permission.
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `createPermission()` instead.
    *
@@ -151,6 +191,10 @@ export class PermissionControllerService extends BaseService {
   }
 
   /**
+   * Créer une permission.
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `createPermission$Response()` instead.
    *

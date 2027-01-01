@@ -10,7 +10,7 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
-import { ApiResponsePageSouscripteurResponse } from '../models/api-response-page-souscripteur-response';
+import { ApiResponsePageResponseSouscripteurResponse } from '../models/api-response-page-response-souscripteur-response';
 import { ApiResponseSouscripteurResponse } from '../models/api-response-souscripteur-response';
 import { ApiResponseVoid } from '../models/api-response-void';
 import { archiveSouscripteur } from '../fn/souscripteurs/archive-souscripteur';
@@ -226,7 +226,7 @@ export class SouscripteursService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  getAllSouscripteurs$Response(params?: GetAllSouscripteurs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageSouscripteurResponse>> {
+  getAllSouscripteurs$Response(params?: GetAllSouscripteurs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseSouscripteurResponse>> {
     const obs = getAllSouscripteurs(this.http, this.rootUrl, params, context);
     return obs;
   }
@@ -241,10 +241,10 @@ export class SouscripteursService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  getAllSouscripteurs(params?: GetAllSouscripteurs$Params, context?: HttpContext): Observable<ApiResponsePageSouscripteurResponse> {
+  getAllSouscripteurs(params?: GetAllSouscripteurs$Params, context?: HttpContext): Observable<ApiResponsePageResponseSouscripteurResponse> {
     const resp = this.getAllSouscripteurs$Response(params, context);
     return resp.pipe(
-      map((r: StrictHttpResponse<ApiResponsePageSouscripteurResponse>): ApiResponsePageSouscripteurResponse => r.body)
+      map((r: StrictHttpResponse<ApiResponsePageResponseSouscripteurResponse>): ApiResponsePageResponseSouscripteurResponse => r.body)
     );
   }
 

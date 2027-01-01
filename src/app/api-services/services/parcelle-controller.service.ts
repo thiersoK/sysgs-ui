@@ -10,7 +10,7 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
-import { ApiResponsePageParcelleResponse } from '../models/api-response-page-parcelle-response';
+import { ApiResponsePageResponseParcelleResponse } from '../models/api-response-page-response-parcelle-response';
 import { ApiResponseParcelleResponse } from '../models/api-response-parcelle-response';
 import { createParcelle } from '../fn/parcelle-controller/create-parcelle';
 import { CreateParcelle$Params } from '../fn/parcelle-controller/create-parcelle';
@@ -36,7 +36,7 @@ export class ParcelleControllerService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  searchParcelles$Response(params?: SearchParcelles$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageParcelleResponse>> {
+  searchParcelles$Response(params?: SearchParcelles$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseParcelleResponse>> {
     const obs = searchParcelles(this.http, this.rootUrl, params, context);
     return obs;
   }
@@ -47,10 +47,10 @@ export class ParcelleControllerService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  searchParcelles(params?: SearchParcelles$Params, context?: HttpContext): Observable<ApiResponsePageParcelleResponse> {
+  searchParcelles(params?: SearchParcelles$Params, context?: HttpContext): Observable<ApiResponsePageResponseParcelleResponse> {
     const resp = this.searchParcelles$Response(params, context);
     return resp.pipe(
-      map((r: StrictHttpResponse<ApiResponsePageParcelleResponse>): ApiResponsePageParcelleResponse => r.body)
+      map((r: StrictHttpResponse<ApiResponsePageResponseParcelleResponse>): ApiResponsePageResponseParcelleResponse => r.body)
     );
   }
 

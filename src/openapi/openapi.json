@@ -15,8 +15,12 @@
   },
   "servers": [
     {
+      "url": "https://sysgs-ui-gusv.vercel.app",
+      "description": "Production"
+    },
+    {
       "url": "http://localhost:8080",
-      "description": "Generated server url"
+      "description": "Local"
     }
   ],
   "security": [
@@ -26,8 +30,16 @@
   ],
   "tags": [
     {
+      "name": "role-controller",
+      "description": "Gestion des rôles et de leurs permissions associées"
+    },
+    {
       "name": "Journal d'Audit (Audit Trail)",
       "description": "Consultation sécurisée et immuable des traces d'activité système"
+    },
+    {
+      "name": "permission-controller",
+      "description": "Gestion des permissions RBAC"
     },
     {
       "name": "Utilisateurs",
@@ -541,6 +553,8 @@
         "tags": [
           "role-controller"
         ],
+        "summary": "Obtenir un rôle par ID",
+        "description": "Retourne le détail d'un rôle à partir de son identifiant UUID",
         "operationId": "getRoleById",
         "parameters": [
           {
@@ -570,6 +584,8 @@
         "tags": [
           "role-controller"
         ],
+        "summary": "Mettre à jour un rôle",
+        "description": "Modifie le libellé, la description ou les permissions d'un rôle existant",
         "operationId": "updateRole",
         "parameters": [
           {
@@ -609,6 +625,8 @@
         "tags": [
           "role-controller"
         ],
+        "summary": "Supprimer un rôle",
+        "description": "Supprime un rôle à partir de son identifiant UUID",
         "operationId": "deleteRole",
         "parameters": [
           {
@@ -624,6 +642,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -633,6 +654,7 @@
         "tags": [
           "permission-controller"
         ],
+        "summary": "Obtenir une permission par ID",
         "operationId": "getPermissionById",
         "parameters": [
           {
@@ -662,6 +684,7 @@
         "tags": [
           "permission-controller"
         ],
+        "summary": "Mettre à jour une permission",
         "operationId": "updatePermission",
         "parameters": [
           {
@@ -701,6 +724,7 @@
         "tags": [
           "permission-controller"
         ],
+        "summary": "Supprimer une permission",
         "operationId": "deletePermission",
         "parameters": [
           {
@@ -716,6 +740,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -860,7 +887,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageUserResponse"
+                  "$ref": "#/components/schemas/ApiResponsePageResponseUserResponse"
                 }
               }
             }
@@ -887,6 +914,16 @@
         "responses": {
           "200": {
             "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Utilisateur créé avec succès",
             "content": {
               "*/*": {
                 "schema": {
@@ -948,7 +985,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageDossierSouscriptionResponse"
+                  "$ref": "#/components/schemas/ApiResponsePageResponseDossierSouscriptionResponse"
                 }
               }
             }
@@ -1049,7 +1086,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageSouscripteurResponse"
+                  "$ref": "#/components/schemas/ApiResponsePageResponseSouscripteurResponse"
                 }
               }
             }
@@ -1092,6 +1129,8 @@
         "tags": [
           "role-controller"
         ],
+        "summary": "Lister tous les rôles",
+        "description": "Retourne la liste complète des rôles configurés",
         "operationId": "getAllRoles",
         "responses": {
           "200": {
@@ -1113,6 +1152,8 @@
         "tags": [
           "role-controller"
         ],
+        "summary": "Créer un rôle",
+        "description": "Crée un nouveau rôle et lui associe des permissions",
         "operationId": "createRole",
         "requestBody": {
           "content": {
@@ -1134,6 +1175,16 @@
                 }
               }
             }
+          },
+          "201": {
+            "description": "Rôle créé avec succès",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1143,6 +1194,7 @@
         "tags": [
           "permission-controller"
         ],
+        "summary": "Lister toutes les permissions",
         "operationId": "getAllPermissions",
         "responses": {
           "200": {
@@ -1164,6 +1216,7 @@
         "tags": [
           "permission-controller"
         ],
+        "summary": "Créer une permission",
         "operationId": "createPermission",
         "requestBody": {
           "content": {
@@ -1178,6 +1231,16 @@
         "responses": {
           "200": {
             "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Permission créée",
             "content": {
               "*/*": {
                 "schema": {
@@ -1508,7 +1571,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageParcelleResponse"
+                  "$ref": "#/components/schemas/ApiResponsePageResponseParcelleResponse"
                 }
               }
             }
@@ -3116,11 +3179,40 @@
             }
           },
           {
-            "name": "pageable",
+            "name": "page",
             "in": "query",
-            "required": true,
+            "description": "Zero-based page index (0..N)",
+            "required": false,
             "schema": {
-              "$ref": "#/components/schemas/Pageable"
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "dateAction,DESC"
+              ],
+              "items": {
+                "type": "string"
+              }
             }
           }
         ],
@@ -3130,7 +3222,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponsePageAuditTrail"
+                  "$ref": "#/components/schemas/ApiResponsePageResponseAuditTrail"
                 }
               }
             }
@@ -3224,7 +3316,7 @@
           },
           "telephone": {
             "type": "string",
-            "pattern": "^\\+?[0-9\\s-]{8,20}$"
+            "pattern": "^[a-zA-Z0-9._-]+$"
           },
           "statut": {
             "type": "string",
@@ -3363,6 +3455,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoleResponse"
+            },
+            "uniqueItems": true
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
             },
             "uniqueItems": true
           }
@@ -3808,7 +3907,7 @@
             "type": "string",
             "maxLength": 50,
             "minLength": 3,
-            "pattern": "^[a-zA-Z0-0._-]+$"
+            "pattern": "^[a-zA-Z0-9._-]+$"
           },
           "password": {
             "type": "string",
@@ -5166,11 +5265,11 @@
           "oldPassword"
         ]
       },
-      "ApiResponsePageUserResponse": {
+      "ApiResponsePageResponseUserResponse": {
         "type": "object",
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/PageObject"
+            "$ref": "#/components/schemas/PageResponseUserResponse"
           },
           "message": {
             "type": "string"
@@ -5194,10 +5293,21 @@
           }
         }
       },
-      "PageObject": {
+      "PageResponseUserResponse": {
         "type": "object",
+        "description": "Enveloppe de pagination standardisée pour l'API SYS-GS",
         "properties": {
-          "totalPages": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
             "type": "integer",
             "format": "int32"
           },
@@ -5205,24 +5315,7 @@
             "type": "integer",
             "format": "int64"
           },
-          "size": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "content": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UserResponse"
-            }
-          },
-          "number": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
+          "totalPages": {
             "type": "integer",
             "format": "int32"
           },
@@ -5232,50 +5325,7 @@
           "last": {
             "type": "boolean"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
           "empty": {
-            "type": "boolean"
-          }
-        }
-      },
-      "PageableObject": {
-        "type": "object",
-        "properties": {
-          "offset": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "paged": {
-            "type": "boolean"
-          },
-          "pageSize": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "pageNumber": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "unpaged": {
-            "type": "boolean"
-          }
-        }
-      },
-      "SortObject": {
-        "type": "object",
-        "properties": {
-          "empty": {
-            "type": "boolean"
-          },
-          "sorted": {
-            "type": "boolean"
-          },
-          "unsorted": {
             "type": "boolean"
           }
         }
@@ -5311,11 +5361,11 @@
           }
         }
       },
-      "ApiResponsePageDossierSouscriptionResponse": {
+      "ApiResponsePageResponseDossierSouscriptionResponse": {
         "type": "object",
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/PageObject"
+            "$ref": "#/components/schemas/PageResponseDossierSouscriptionResponse"
           },
           "message": {
             "type": "string"
@@ -5339,11 +5389,48 @@
           }
         }
       },
-      "ApiResponsePageSouscripteurResponse": {
+      "PageResponseDossierSouscriptionResponse": {
+        "type": "object",
+        "description": "Enveloppe de pagination standardisée pour l'API SYS-GS",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DossierSouscriptionResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponsePageResponseSouscripteurResponse": {
         "type": "object",
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/PageObject"
+            "$ref": "#/components/schemas/PageResponseSouscripteurResponse"
           },
           "message": {
             "type": "string"
@@ -5364,6 +5451,43 @@
           "timestamp": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PageResponseSouscripteurResponse": {
+        "type": "object",
+        "description": "Enveloppe de pagination standardisée pour l'API SYS-GS",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SouscripteurResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
           }
         }
       },
@@ -5581,11 +5705,11 @@
           }
         }
       },
-      "ApiResponsePageParcelleResponse": {
+      "ApiResponsePageResponseParcelleResponse": {
         "type": "object",
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/PageObject"
+            "$ref": "#/components/schemas/PageResponseParcelleResponse"
           },
           "message": {
             "type": "string"
@@ -5606,6 +5730,43 @@
           "timestamp": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PageResponseParcelleResponse": {
+        "type": "object",
+        "description": "Enveloppe de pagination standardisée pour l'API SYS-GS",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelleResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
           }
         }
       },
@@ -5773,32 +5934,11 @@
           }
         }
       },
-      "Pageable": {
-        "type": "object",
-        "properties": {
-          "page": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          },
-          "size": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 1
-          },
-          "sort": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "ApiResponsePageAuditTrail": {
+      "ApiResponsePageResponseAuditTrail": {
         "type": "object",
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/PageObject"
+            "$ref": "#/components/schemas/PageResponseAuditTrail"
           },
           "message": {
             "type": "string"
@@ -5819,6 +5959,81 @@
           "timestamp": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AuditTrail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dateAction": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "username": {
+            "type": "string"
+          },
+          "adresseIp": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entite": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "etatAvant": {
+            "type": "string"
+          },
+          "etatApres": {
+            "type": "string"
+          },
+          "resultat": {
+            "type": "string"
+          }
+        }
+      },
+      "PageResponseAuditTrail": {
+        "type": "object",
+        "description": "Enveloppe de pagination standardisée pour l'API SYS-GS",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditTrail"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
           }
         }
       },
@@ -5889,7 +6104,6 @@
       "bearerAuth": {
         "type": "http",
         "description": "Entrez le jeton JWT sous la forme : Bearer \u003Cvotre_token\u003E",
-        "name": "bearerAuth",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }

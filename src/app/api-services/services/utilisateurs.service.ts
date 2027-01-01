@@ -11,7 +11,7 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { ApiResponseListRoleResponse } from '../models/api-response-list-role-response';
-import { ApiResponsePageUserResponse } from '../models/api-response-page-user-response';
+import { ApiResponsePageResponseUserResponse } from '../models/api-response-page-response-user-response';
 import { ApiResponseUserResponse } from '../models/api-response-user-response';
 import { ApiResponseVoid } from '../models/api-response-void';
 import { changePassword } from '../fn/utilisateurs/change-password';
@@ -161,7 +161,7 @@ export class UtilisateursService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  getAllUsers$Response(params?: GetAllUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageUserResponse>> {
+  getAllUsers$Response(params?: GetAllUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseUserResponse>> {
     const obs = getAllUsers(this.http, this.rootUrl, params, context);
     return obs;
   }
@@ -176,10 +176,10 @@ export class UtilisateursService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  getAllUsers(params?: GetAllUsers$Params, context?: HttpContext): Observable<ApiResponsePageUserResponse> {
+  getAllUsers(params?: GetAllUsers$Params, context?: HttpContext): Observable<ApiResponsePageResponseUserResponse> {
     const resp = this.getAllUsers$Response(params, context);
     return resp.pipe(
-      map((r: StrictHttpResponse<ApiResponsePageUserResponse>): ApiResponsePageUserResponse => r.body)
+      map((r: StrictHttpResponse<ApiResponsePageResponseUserResponse>): ApiResponsePageResponseUserResponse => r.body)
     );
   }
 

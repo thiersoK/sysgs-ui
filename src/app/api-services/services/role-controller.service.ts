@@ -22,6 +22,10 @@ import { RoleResponse } from '../models/role-response';
 import { updateRole } from '../fn/role-controller/update-role';
 import { UpdateRole$Params } from '../fn/role-controller/update-role';
 
+
+/**
+ * Gestion des rôles et de leurs permissions associées
+ */
 @Injectable({ providedIn: 'root' })
 export class RoleControllerService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
@@ -32,6 +36,10 @@ export class RoleControllerService extends BaseService {
   static readonly GetRoleByIdPath = '/api/v1/roles/{id}';
 
   /**
+   * Obtenir un rôle par ID.
+   *
+   * Retourne le détail d'un rôle à partir de son identifiant UUID
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `getRoleById()` instead.
    *
@@ -43,6 +51,10 @@ export class RoleControllerService extends BaseService {
   }
 
   /**
+   * Obtenir un rôle par ID.
+   *
+   * Retourne le détail d'un rôle à partir de son identifiant UUID
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `getRoleById$Response()` instead.
    *
@@ -59,6 +71,10 @@ export class RoleControllerService extends BaseService {
   static readonly UpdateRolePath = '/api/v1/roles/{id}';
 
   /**
+   * Mettre à jour un rôle.
+   *
+   * Modifie le libellé, la description ou les permissions d'un rôle existant
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `updateRole()` instead.
    *
@@ -70,6 +86,10 @@ export class RoleControllerService extends BaseService {
   }
 
   /**
+   * Mettre à jour un rôle.
+   *
+   * Modifie le libellé, la description ou les permissions d'un rôle existant
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `updateRole$Response()` instead.
    *
@@ -86,6 +106,10 @@ export class RoleControllerService extends BaseService {
   static readonly DeleteRolePath = '/api/v1/roles/{id}';
 
   /**
+   * Supprimer un rôle.
+   *
+   * Supprime un rôle à partir de son identifiant UUID
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `deleteRole()` instead.
    *
@@ -97,6 +121,10 @@ export class RoleControllerService extends BaseService {
   }
 
   /**
+   * Supprimer un rôle.
+   *
+   * Supprime un rôle à partir de son identifiant UUID
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `deleteRole$Response()` instead.
    *
@@ -113,6 +141,10 @@ export class RoleControllerService extends BaseService {
   static readonly GetAllRolesPath = '/api/v1/roles';
 
   /**
+   * Lister tous les rôles.
+   *
+   * Retourne la liste complète des rôles configurés
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `getAllRoles()` instead.
    *
@@ -124,6 +156,10 @@ export class RoleControllerService extends BaseService {
   }
 
   /**
+   * Lister tous les rôles.
+   *
+   * Retourne la liste complète des rôles configurés
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `getAllRoles$Response()` instead.
    *
@@ -140,6 +176,10 @@ export class RoleControllerService extends BaseService {
   static readonly CreateRolePath = '/api/v1/roles';
 
   /**
+   * Créer un rôle.
+   *
+   * Crée un nouveau rôle et lui associe des permissions
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `createRole()` instead.
    *
@@ -151,6 +191,10 @@ export class RoleControllerService extends BaseService {
   }
 
   /**
+   * Créer un rôle.
+   *
+   * Crée un nouveau rôle et lui associe des permissions
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `createRole$Response()` instead.
    *

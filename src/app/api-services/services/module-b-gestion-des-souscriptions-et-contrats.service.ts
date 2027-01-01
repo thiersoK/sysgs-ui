@@ -11,7 +11,7 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { ApiResponseDossierSouscriptionResponse } from '../models/api-response-dossier-souscription-response';
-import { ApiResponsePageDossierSouscriptionResponse } from '../models/api-response-page-dossier-souscription-response';
+import { ApiResponsePageResponseDossierSouscriptionResponse } from '../models/api-response-page-response-dossier-souscription-response';
 import { cancelDossier } from '../fn/module-b-gestion-des-souscriptions-et-contrats/cancel-dossier';
 import { CancelDossier$Params } from '../fn/module-b-gestion-des-souscriptions-et-contrats/cancel-dossier';
 import { createDossier } from '../fn/module-b-gestion-des-souscriptions-et-contrats/create-dossier';
@@ -190,7 +190,7 @@ export class ModuleBGestionDesSouscriptionsEtContratsService extends BaseService
    *
    * This method doesn't expect any request body.
    */
-  getAllDossiers$Response(params?: GetAllDossiers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageDossierSouscriptionResponse>> {
+  getAllDossiers$Response(params?: GetAllDossiers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseDossierSouscriptionResponse>> {
     const obs = getAllDossiers(this.http, this.rootUrl, params, context);
     return obs;
   }
@@ -205,10 +205,10 @@ export class ModuleBGestionDesSouscriptionsEtContratsService extends BaseService
    *
    * This method doesn't expect any request body.
    */
-  getAllDossiers(params?: GetAllDossiers$Params, context?: HttpContext): Observable<ApiResponsePageDossierSouscriptionResponse> {
+  getAllDossiers(params?: GetAllDossiers$Params, context?: HttpContext): Observable<ApiResponsePageResponseDossierSouscriptionResponse> {
     const resp = this.getAllDossiers$Response(params, context);
     return resp.pipe(
-      map((r: StrictHttpResponse<ApiResponsePageDossierSouscriptionResponse>): ApiResponsePageDossierSouscriptionResponse => r.body)
+      map((r: StrictHttpResponse<ApiResponsePageResponseDossierSouscriptionResponse>): ApiResponsePageResponseDossierSouscriptionResponse => r.body)
     );
   }
 

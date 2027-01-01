@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ApiResponsePageParcelleResponse } from '../../models/api-response-page-parcelle-response';
+import { ApiResponsePageResponseParcelleResponse } from '../../models/api-response-page-response-parcelle-response';
 
 export interface SearchParcelles$Params {
   siteId?: string;
@@ -37,7 +37,7 @@ export interface SearchParcelles$Params {
   sort?: Array<string>;
 }
 
-export function searchParcelles(http: HttpClient, rootUrl: string, params?: SearchParcelles$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageParcelleResponse>> {
+export function searchParcelles(http: HttpClient, rootUrl: string, params?: SearchParcelles$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseParcelleResponse>> {
   const rb = new RequestBuilder(rootUrl, searchParcelles.PATH, 'get');
   if (params) {
     rb.query('siteId', params.siteId, {});
@@ -60,7 +60,7 @@ export function searchParcelles(http: HttpClient, rootUrl: string, params?: Sear
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<ApiResponsePageParcelleResponse>;
+      return r as StrictHttpResponse<ApiResponsePageResponseParcelleResponse>;
     })
   );
 }

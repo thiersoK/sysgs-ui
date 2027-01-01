@@ -7,21 +7,36 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ApiResponsePageAuditTrail } from '../../models/api-response-page-audit-trail';
-import { Pageable } from '../../models/pageable';
+import { ApiResponsePageResponseAuditTrail } from '../../models/api-response-page-response-audit-trail';
 
 export interface GetAuditLogs$Params {
   username?: string;
   entite?: string;
-  pageable: Pageable;
+
+/**
+ * Zero-based page index (0..N)
+ */
+  page?: number;
+
+/**
+ * The size of the page to be returned
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+ */
+  sort?: Array<string>;
 }
 
-export function getAuditLogs(http: HttpClient, rootUrl: string, params: GetAuditLogs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageAuditTrail>> {
+export function getAuditLogs(http: HttpClient, rootUrl: string, params?: GetAuditLogs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseAuditTrail>> {
   const rb = new RequestBuilder(rootUrl, getAuditLogs.PATH, 'get');
   if (params) {
     rb.query('username', params.username, {});
     rb.query('entite', params.entite, {});
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(
@@ -29,7 +44,7 @@ export function getAuditLogs(http: HttpClient, rootUrl: string, params: GetAudit
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<ApiResponsePageAuditTrail>;
+      return r as StrictHttpResponse<ApiResponsePageResponseAuditTrail>;
     })
   );
 }

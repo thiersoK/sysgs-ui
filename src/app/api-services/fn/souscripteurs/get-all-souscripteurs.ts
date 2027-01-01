@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ApiResponsePageSouscripteurResponse } from '../../models/api-response-page-souscripteur-response';
+import { ApiResponsePageResponseSouscripteurResponse } from '../../models/api-response-page-response-souscripteur-response';
 
 export interface GetAllSouscripteurs$Params {
 
@@ -32,7 +32,7 @@ export interface GetAllSouscripteurs$Params {
   sort?: string;
 }
 
-export function getAllSouscripteurs(http: HttpClient, rootUrl: string, params?: GetAllSouscripteurs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageSouscripteurResponse>> {
+export function getAllSouscripteurs(http: HttpClient, rootUrl: string, params?: GetAllSouscripteurs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseSouscripteurResponse>> {
   const rb = new RequestBuilder(rootUrl, getAllSouscripteurs.PATH, 'get');
   if (params) {
     rb.query('includeArchived', params.includeArchived, {});
@@ -46,7 +46,7 @@ export function getAllSouscripteurs(http: HttpClient, rootUrl: string, params?: 
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<ApiResponsePageSouscripteurResponse>;
+      return r as StrictHttpResponse<ApiResponsePageResponseSouscripteurResponse>;
     })
   );
 }

@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ApiResponsePageUserResponse } from '../../models/api-response-page-user-response';
+import { ApiResponsePageResponseUserResponse } from '../../models/api-response-page-response-user-response';
 
 export interface GetAllUsers$Params {
   page?: number;
@@ -17,7 +17,7 @@ export interface GetAllUsers$Params {
   statut?: 'ACTIF' | 'INACTIF' | 'BLOQUE' | 'SUSPENDU';
 }
 
-export function getAllUsers(http: HttpClient, rootUrl: string, params?: GetAllUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageUserResponse>> {
+export function getAllUsers(http: HttpClient, rootUrl: string, params?: GetAllUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseUserResponse>> {
   const rb = new RequestBuilder(rootUrl, getAllUsers.PATH, 'get');
   if (params) {
     rb.query('page', params.page, {});
@@ -32,7 +32,7 @@ export function getAllUsers(http: HttpClient, rootUrl: string, params?: GetAllUs
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<ApiResponsePageUserResponse>;
+      return r as StrictHttpResponse<ApiResponsePageResponseUserResponse>;
     })
   );
 }

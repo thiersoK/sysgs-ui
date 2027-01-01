@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ApiResponsePageDossierSouscriptionResponse } from '../../models/api-response-page-dossier-souscription-response';
+import { ApiResponsePageResponseDossierSouscriptionResponse } from '../../models/api-response-page-response-dossier-souscription-response';
 
 export interface GetAllDossiers$Params {
 
@@ -27,7 +27,7 @@ export interface GetAllDossiers$Params {
   sort?: Array<string>;
 }
 
-export function getAllDossiers(http: HttpClient, rootUrl: string, params?: GetAllDossiers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageDossierSouscriptionResponse>> {
+export function getAllDossiers(http: HttpClient, rootUrl: string, params?: GetAllDossiers$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseDossierSouscriptionResponse>> {
   const rb = new RequestBuilder(rootUrl, getAllDossiers.PATH, 'get');
   if (params) {
     rb.query('page', params.page, {});
@@ -40,7 +40,7 @@ export function getAllDossiers(http: HttpClient, rootUrl: string, params?: GetAl
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<ApiResponsePageDossierSouscriptionResponse>;
+      return r as StrictHttpResponse<ApiResponsePageResponseDossierSouscriptionResponse>;
     })
   );
 }

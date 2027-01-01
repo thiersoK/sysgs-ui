@@ -10,7 +10,7 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
-import { ApiResponsePageAuditTrail } from '../models/api-response-page-audit-trail';
+import { ApiResponsePageResponseAuditTrail } from '../models/api-response-page-response-audit-trail';
 import { getAuditLogs } from '../fn/journal-d-audit-audit-trail/get-audit-logs';
 import { GetAuditLogs$Params } from '../fn/journal-d-audit-audit-trail/get-audit-logs';
 
@@ -37,7 +37,7 @@ export class JournalDAuditAuditTrailService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  getAuditLogs$Response(params: GetAuditLogs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageAuditTrail>> {
+  getAuditLogs$Response(params?: GetAuditLogs$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponsePageResponseAuditTrail>> {
     const obs = getAuditLogs(this.http, this.rootUrl, params, context);
     return obs;
   }
@@ -52,10 +52,10 @@ export class JournalDAuditAuditTrailService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  getAuditLogs(params: GetAuditLogs$Params, context?: HttpContext): Observable<ApiResponsePageAuditTrail> {
+  getAuditLogs(params?: GetAuditLogs$Params, context?: HttpContext): Observable<ApiResponsePageResponseAuditTrail> {
     const resp = this.getAuditLogs$Response(params, context);
     return resp.pipe(
-      map((r: StrictHttpResponse<ApiResponsePageAuditTrail>): ApiResponsePageAuditTrail => r.body)
+      map((r: StrictHttpResponse<ApiResponsePageResponseAuditTrail>): ApiResponsePageResponseAuditTrail => r.body)
     );
   }
 
