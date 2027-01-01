@@ -1,19 +1,25 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
-  const token = authService.getToken(); // ou authService.token() si signal
+  const token = authService.getToken();
 
-  // Vérification de la présence effective d'un token non vide
-  if (token && token.trim().length > 0) {
-    const cloned = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-    return next(cloned);
+  const apiBase = environment.apiUrl.replace(/\/+$/, '');
+  const isApiRequest =
+    req.url.startsWith('/api/') ||
+    (apiBase.length > 0 && req.url.startsWith(apiBase));
+
+  if (token && isApiRequest) {
+    return next(
+      req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+    );
   }
 
   return next(req);
