@@ -22,6 +22,6 @@ export function provideApiConfiguration(rootUrl: string) {
   providedIn: 'root',
 })
 export class ApiConfiguration {
-  rootUrl: string = 'https://sysgs-ui-gusv.vercel.app';
+  rootUrl: string = 'http://localhost:8080';
 }
 

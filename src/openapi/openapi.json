@@ -15,10 +15,6 @@
   },
   "servers": [
     {
-      "url": "https://sysgs-ui-gusv.vercel.app",
-      "description": "Production"
-    },
-    {
       "url": "http://localhost:8080",
       "description": "Local"
     }
@@ -390,7 +386,17 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Souscripteur trouvé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Souscripteur introuvable",
             "content": {
               "*/*": {
                 "schema": {
@@ -430,8 +436,28 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Erreur de validation ou règle métier",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          },
           "200": {
-            "description": "OK",
+            "description": "Souscripteur mis à jour",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Souscripteur introuvable",
             "content": {
               "*/*": {
                 "schema": {
@@ -1111,8 +1137,28 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "403": {
+            "description": "Accès refusé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides ou doublon",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSouscripteurResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Souscripteur créé",
             "content": {
               "*/*": {
                 "schema": {
