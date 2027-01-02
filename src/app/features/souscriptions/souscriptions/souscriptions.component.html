@@ -1,61 +1,92 @@
 <div class="mx-auto max-w-7xl space-y-6">
-      <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <div>
-          <h2 class="text-2xl font-bold text-slate-900">Dossiers d'Acquisition & Contrats</h2>
-          <p class="text-sm text-slate-500 mt-1">Suivi du cycle de vie des acquisitions de parcelles par les souscripteurs</p>
-        </div>
-        <button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2">
-          <i class="pi pi-file-plus"></i> Nouveau Dossier
-        </button>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                <th class="p-4">N° Dossier / Souscripteur</th>
-                <th class="p-4">Parcelle</th>
-                <th class="p-4">Prix Total</th>
-                <th class="p-4">Durée (Mois)</th>
-                <th class="p-4">Statut</th>
-                <th class="p-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
-              @if (loading) {
-                <tr><td colspan="6" class="p-8 text-center text-slate-500">Chargement des dossiers...</td></tr>
-              } @else if (dossiers.length === 0) {
-                <tr><td colspan="6" class="p-8 text-center text-slate-500">Aucun dossier de souscription trouvé.</td></tr>
-              } @else {
-                @for (d of dossiers; track d.id) {
-                  <tr class="hover:bg-slate-50 transition">
-                    <td class="p-4 font-medium text-slate-900">
-                      {{ d.numeroDossier }}
-                      <span class="block text-xs text-slate-400">Client: {{ d.souscripteurDesignation }}</span>
-                    </td>
-                    <td class="p-4 font-mono text-xs">{{ d.parcelleMatricule }}</td>
-                    <td class="p-4 font-semibold text-indigo-600">{{ d.prixTotal | number:'1.2-2' }} $</td>
-                    <td class="p-4">{{ d.dureePrevueMois }} mois</td>
-                    <td class="p-4">
-                      <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
-                        [class.bg-amber-100]="d.status === 'EN_ATTENTE_VALIDATION'" [class.text-amber-800]="d.status === 'EN_ATTENTE_VALIDATION'"
-                        [class.bg-blue-100]="d.status === 'EN_COURS_DE_PAIEMENT'" [class.text-blue-800]="d.status === 'EN_COURS_DE_PAIEMENT'"
-                        [class.bg-emerald-100]="d.status === 'SOLDE'" [class.text-emerald-800]="d.status === 'SOLDE'"
-                        [class.bg-red-100]="d.status === 'ANNULE'" [class.text-red-800]="d.status === 'ANNULE'">
-                        {{ d.status }}
-                      </span>
-                    </td>
-                    <td class="p-4 text-right space-x-2">
-                      @if (d.status === 'EN_ATTENTE_VALIDATION') {
-                        <button (click)="validate(d.id)" class="text-xs bg-emerald-50 text-emerald-600 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-medium transition">Valider</button>
-                      }
-                    </td>
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
+  <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Dossiers d'Acquisition &amp; Contrats</h2>
+      <p class="text-sm text-slate-500 mt-1">Suivi du cycle de vie des acquisitions de parcelles par les souscripteurs</p>
     </div>
+    <button
+      type="button"
+      class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-500)] focus:ring-offset-2"
+    >
+      <i class="pi pi-file-plus"></i> Nouveau Dossier
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <span>{{ errorMessage() }}</span>
+      <button
+        type="button"
+        (click)="loadData()"
+        class="shrink-0 rounded-lg bg-red-100 px-3 py-1 text-xs font-semibold text-red-800 hover:bg-red-200 transition"
+      >
+        Réessayer
+      </button>
+    </div>
+  }
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+            <th class="p-4">N° Dossier / Souscripteur</th>
+            <th class="p-4">Parcelle</th>
+            <th class="p-4">Prix Total</th>
+            <th class="p-4">Durée (Mois)</th>
+            <th class="p-4">Statut</th>
+            <th class="p-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+          @if (loading()) {
+            <tr><td colspan="6" class="p-8 text-center text-slate-500">Chargement des dossiers...</td></tr>
+          } @else if (dossiers().length === 0) {
+            <tr><td colspan="6" class="p-8 text-center text-slate-500">Aucun dossier de souscription trouvé.</td></tr>
+          } @else {
+            @for (d of dossiers(); track d.id) {
+              <tr class="hover:bg-slate-50 transition">
+                <td class="p-4 font-medium text-slate-900">
+                  {{ d.numeroDossier }}
+                  <span class="block text-xs text-slate-400">Client: {{ d.souscripteurDesignation }}</span>
+                </td>
+                <td class="p-4 font-mono text-xs">{{ d.parcelleMatricule }}</td>
+                <td class="p-4 font-semibold text-indigo-600">{{ d.prixTotal | number:'1.2-2' }} $</td>
+                <td class="p-4">{{ d.dureePrevueMois }} mois</td>
+                <td class="p-4">
+                  <span
+                    class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                    [class.bg-amber-100]="d.status === 'EN_ATTENTE_VALIDATION'"
+                    [class.text-amber-800]="d.status === 'EN_ATTENTE_VALIDATION'"
+                    [class.bg-blue-100]="d.status === 'EN_COURS_DE_PAIEMENT'"
+                    [class.text-blue-800]="d.status === 'EN_COURS_DE_PAIEMENT'"
+                    [class.bg-emerald-100]="d.status === 'SOLDE'"
+                    [class.text-emerald-800]="d.status === 'SOLDE'"
+                    [class.bg-purple-100]="d.status === 'SUSPENDU'"
+                    [class.text-purple-800]="d.status === 'SUSPENDU'"
+                    [class.bg-red-100]="d.status === 'ANNULE'"
+                    [class.text-red-800]="d.status === 'ANNULE'"
+                  >
+                    {{ d.status }}
+                  </span>
+                </td>
+                <td class="p-4 text-right space-x-2">
+                  @if (d.status === 'EN_ATTENTE_VALIDATION') {
+                    <button
+                      type="button"
+                      [disabled]="validatingId() === d.id"
+                      (click)="validate(d.id)"
+                      class="text-xs bg-emerald-50 text-emerald-600 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1.5 rounded-lg font-medium transition"
+                    >
+                      {{ validatingId() === d.id ? 'Validation...' : 'Valider' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
