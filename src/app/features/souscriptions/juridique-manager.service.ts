@@ -65,7 +65,7 @@ export class JuridiqueManagerService {
 
   reactiverDossier(dossierId: string): Observable<DossierSouscriptionResponse> {
     return this.http.put<DossierSouscriptionResponse>(
-      `${this.souscriptionsUrl}/${dossierId}/reactivate`,
+      '${this.souscriptionsUrl}/${dossierId}/reactivate',
       null
     );
   }
