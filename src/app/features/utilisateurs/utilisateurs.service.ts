@@ -161,6 +161,7 @@
 
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import {
   AdminResetPasswordRequest,
   ApiResponseListRoleResponse,
@@ -182,9 +183,15 @@ export type UserStatusFilter = 'ACTIF' | 'INACTIF' | 'BLOQUE' | 'SUSPENDU';
 @Injectable({ providedIn: 'root' })
 export class UtilisateursService {
   private readonly http = inject(HttpClient);
-  private readonly usersUrl = '/api/v1/users';
-  private readonly rolesUrl = '/api/v1/roles';
-  private readonly permissionsUrl = '/api/v1/permissions';
+
+  private readonly apiV1Url = (() => {
+    const clean = environment.apiUrl.replace(/\/+$/, '');
+    return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+  })();
+
+  private readonly usersUrl = `${this.apiV1Url}/users`;
+  private readonly rolesUrl = `${this.apiV1Url}/roles`;
+  private readonly permissionsUrl = `${this.apiV1Url}/permissions`;
 
   // --- Utilisateurs ---
   getAllUsers(
