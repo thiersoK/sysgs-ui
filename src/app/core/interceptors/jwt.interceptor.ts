@@ -22,5 +22,8 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
     );
   }
 
+  console.log('[REQ URL]', req.method, req.url);
+  console.debug('[SYS-GS REQ]', req.method, req.urlWithParams);
+
   return next(req);
 };
