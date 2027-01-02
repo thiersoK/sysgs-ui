@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { buildApiV1Endpoint } from '../../core/utils/api-url.util';
 import {
@@ -23,10 +24,11 @@ export type UserStatusFilter = 'ACTIF' | 'INACTIF' | 'BLOQUE' | 'SUSPENDU';
 @Injectable({ providedIn: 'root' })
 export class UtilisateursService {
   private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
 
-  private readonly usersUrl = buildApiV1Endpoint('users', environment.apiUrl);
-  private readonly rolesUrl = buildApiV1Endpoint('roles', environment.apiUrl);
-  private readonly permissionsUrl = buildApiV1Endpoint('permissions', environment.apiUrl);
+  private readonly usersUrl = buildApiV1Endpoint('users', this.apiBaseUrl);
+  private readonly rolesUrl = buildApiV1Endpoint('roles', this.apiBaseUrl);
+  private readonly permissionsUrl = buildApiV1Endpoint('permissions', this.apiBaseUrl);
 
   // --- Utilisateurs ---
   getAllUsers(
@@ -81,6 +83,10 @@ export class UtilisateursService {
   // --- Rôles ---
   getAllRoles() {
     return this.http.get<RoleResponse[]>(this.rolesUrl);
+  }
+
+  getAllRolesUnwrapped() {
+    return this.getUserRolesSummary().pipe(map((res) => res.data ?? []));
   }
 
   getRoleById(id: string) {
