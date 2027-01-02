@@ -9,6 +9,7 @@ import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { ApiConfiguration } from './api-services/api-configuration';
 import { environment } from '../environments/environment';
+import { resolveApiRootUrl } from './core/utils/api-url.util';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -25,10 +26,9 @@ export const appConfig: ApplicationConfig = {
         preset: Aura
       }
     }),
-    provideAppInitializer(() => {
+   provideAppInitializer(() => {
       const apiConfig = inject(ApiConfiguration);
-      const cleanUrl = environment.apiUrl.replace(/\/+$/, '');
-      apiConfig.rootUrl = cleanUrl.replace(/\/api\/v1$/, '');
-    })
+      apiConfig.rootUrl = resolveApiRootUrl(environment.apiUrl);
+    }),
   ]
 };
