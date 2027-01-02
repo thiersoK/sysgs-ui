@@ -79,9 +79,11 @@
 //     );
 //   }
 // }
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { SouscripteursService } from '../../api-services/services';
 import {
   SouscripteurCreateRequest,
@@ -96,10 +98,16 @@ import {
   providedIn: 'root',
 })
 export class SouscripteurManagerService {
-  private apiSouscripteurs = inject(SouscripteursService);
-  private http = inject(HttpClient);
+  private readonly apiSouscripteurs = inject(SouscripteursService);
+  private readonly http = inject(HttpClient);
 
-  // Lister les souscripteurs avec pagination et filtre archivage (Conforme OpenAPI)
+  // Normalise 'http://localhost:8080/api/v1' ou 'http://localhost:8080' -> 'http://localhost:8080/api/v1'
+  private readonly apiV1Url = (() => {
+    const clean = environment.apiUrl.replace(/\/+$/, '');
+    return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+  })();
+
+  // GET /api/v1/souscripteurs (operationId: getAllSouscripteurs)
   getAll(
     page: number = 0,
     size: number = 20,
@@ -109,54 +117,67 @@ export class SouscripteurManagerService {
     return this.apiSouscripteurs.getAllSouscripteurs({ page, size, sort, includeArchived });
   }
 
-  // Obtenir un souscripteur par ID
+  // GET /api/v1/souscripteurs/{id} (operationId: getSouscripteurById)
   getById(id: string): Observable<ApiResponseSouscripteurResponse> {
     return this.apiSouscripteurs.getSouscripteurById({ id });
   }
 
-  // Créer un souscripteur (Personne Physique ou Morale)
+  // POST /api/v1/souscripteurs (operationId: createSouscripteur)
   create(data: SouscripteurCreateRequest): Observable<ApiResponseSouscripteurResponse> {
     return this.apiSouscripteurs.createSouscripteur({ body: data });
   }
 
-  // Mettre à jour un souscripteur existant (PUT /api/v1/souscripteurs/{id})
+  // PUT /api/v1/souscripteurs/{id} (operationId: updateSouscripteur)
   update(id: string, data: SouscripteurUpdateRequest): Observable<ApiResponseSouscripteurResponse> {
-    return this.http.put<ApiResponseSouscripteurResponse>(`/api/v1/souscripteurs/${id}`, data);
+    return this.http.put<ApiResponseSouscripteurResponse>(
+      `${this.apiV1Url}/souscripteurs/${id}`,
+      data
+    );
   }
 
-  // Archiver logiquement un souscripteur (PUT /api/v1/souscripteurs/{id}/archive?motif=...)
+  // PUT /api/v1/souscripteurs/{id}/archive?motif=... (operationId: archiveSouscripteur)
   archive(id: string, motif?: string): Observable<ApiResponseSouscripteurResponse> {
     let params = new HttpParams();
     if (motif && motif.trim().length > 0) {
       params = params.set('motif', motif.trim());
     }
     return this.http.put<ApiResponseSouscripteurResponse>(
-      `/api/v1/souscripteurs/${id}/archive`,
+      `${this.apiV1Url}/souscripteurs/${id}/archive`,
       null,
       { params }
     );
   }
 
-  // Réactiver un souscripteur archivé (PUT /api/v1/souscripteurs/{id}/unarchive)
+  // PUT /api/v1/souscripteurs/{id}/unarchive (operationId: unarchiveSouscripteur)
   unarchive(id: string): Observable<ApiResponseSouscripteurResponse> {
     return this.http.put<ApiResponseSouscripteurResponse>(
-      `/api/v1/souscripteurs/${id}/unarchive`,
+      `${this.apiV1Url}/souscripteurs/${id}/unarchive`,
       null
     );
   }
 
-  // Supprimer un souscripteur (DELETE /api/v1/souscripteurs/{id})
+  // DELETE /api/v1/souscripteurs/{id} (operationId: deleteSouscripteur)
   delete(id: string): Observable<ApiResponseVoid> {
-    return this.http.delete<ApiResponseVoid>(`/api/v1/souscripteurs/${id}`);
+    return this.http.delete<ApiResponseVoid>(`${this.apiV1Url}/souscripteurs/${id}`);
   }
 
-  // Téléverser une pièce d'identité ou un document rattaché au souscripteur
-  uploadDocument(souscripteurId: string, file: File): Observable<ApiResponseDocumentResponse> {
+  // POST /api/v1/documents/upload?entityType=...&entityId=... (operationId: uploadDocument)
+  uploadDocument(
+    souscripteurId: string,
+    file: File,
+    entityType: string = 'SOUSCRIPTEUR'
+  ): Observable<ApiResponseDocumentResponse> {
     const formData = new FormData();
     formData.append('file', file);
+
+    const params = new HttpParams()
+      .set('entityType', entityType)
+      .set('entityId', souscripteurId);
+
     return this.http.post<ApiResponseDocumentResponse>(
-      `/api/v1/documents/upload?entityType=SOUSCRIPTEUR&entityId=${souscripteurId}`,
-      formData
+      `${this.apiV1Url}/documents/upload`,
+      formData,
+      { params }
     );
   }
 }
