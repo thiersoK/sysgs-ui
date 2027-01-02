@@ -556,6 +556,15 @@ interface FeedbackMessage {
   text: string;
 }
 
+type ConfirmAction =
+  | { kind: 'deactivate-user'; user: UserResponse }
+  | { kind: 'delete-role'; role: RoleResponse }
+  | { kind: 'delete-permission'; permission: PermissionResponse }
+  | null;
+
+const CREATE_PHONE_PATTERN = /^\+?[0-9\s-]{8,20}$/;
+const UPDATE_PHONE_PATTERN = /^[a-zA-Z0-9._-]+$/;
+
 @Component({
   selector: 'app-utilisateurs',
   standalone: true,
@@ -584,7 +593,10 @@ export class UtilisateursComponent implements OnInit {
   readonly currentUserId = signal<string | null>(null);
   readonly selectedRoleIds = signal<string[]>([]);
 
-  // Réinitialisation MDP inline
+  // Confirmation déclarative (remplace window.confirm)
+  readonly pendingConfirm = signal<ConfirmAction>(null);
+
+  // Réinitialisation MDP
   readonly resetTargetUser = signal<UserResponse | null>(null);
   readonly newPasswordInput = signal('');
 
@@ -605,13 +617,38 @@ export class UtilisateursComponent implements OnInit {
   readonly selectedRoleSet = computed(() => new Set(this.selectedRoleIds()));
   readonly selectedRolePermissionSet = computed(() => new Set(this.selectedRolePermissionIds()));
 
+  readonly confirmTitle = computed(() => {
+    switch (this.pendingConfirm()?.kind) {
+      case 'deactivate-user':
+        return 'Désactiver le compte utilisateur';
+      case 'delete-role':
+        return 'Supprimer le rôle';
+      case 'delete-permission':
+        return 'Supprimer la permission';
+      default:
+        return 'Confirmation';
+    }
+  });
+
+  readonly confirmMessage = computed(() => {
+    const action = this.pendingConfirm();
+    if (!action) return '';
+    if (action.kind === 'deactivate-user') {
+      return `Passer le compte de @${action.user.username} au statut INACTIF ?`;
+    }
+    if (action.kind === 'delete-role') {
+      return `Supprimer définitivement le rôle ${action.role.code} ?`;
+    }
+    return `Supprimer définitivement la permission ${action.permission.code} ?`;
+  });
+
   readonly userForm = this.fb.group({
     nom: ['', [Validators.required, Validators.maxLength(100)]],
     prenom: ['', [Validators.required, Validators.maxLength(100)]],
     username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50)]],
     password: ['', [Validators.required, Validators.minLength(8)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-    telephone: ['', [Validators.pattern(/^\+?[0-9\s-]{8,20}$/)]],
+    telephone: ['', [Validators.pattern(CREATE_PHONE_PATTERN)]],
   });
 
   readonly roleForm = this.fb.group({
@@ -692,6 +729,10 @@ export class UtilisateursComponent implements OnInit {
     this.userForm.reset();
     this.userForm.controls.username.enable();
     this.userForm.controls.password.enable();
+    this.userForm.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
+    this.userForm.controls.telephone.setValidators([Validators.pattern(CREATE_PHONE_PATTERN)]);
+    this.userForm.controls.password.updateValueAndValidity();
+    this.userForm.controls.telephone.updateValueAndValidity();
     this.showModal.set(true);
   }
 
@@ -713,7 +754,11 @@ export class UtilisateursComponent implements OnInit {
     });
 
     this.userForm.controls.username.disable();
+    this.userForm.controls.password.clearValidators();
+    this.userForm.controls.password.updateValueAndValidity();
     this.userForm.controls.password.disable();
+    this.userForm.controls.telephone.setValidators([Validators.pattern(UPDATE_PHONE_PATTERN)]);
+    this.userForm.controls.telephone.updateValueAndValidity();
     this.showModal.set(true);
   }
 
@@ -756,7 +801,7 @@ export class UtilisateursComponent implements OnInit {
         nom: raw.nom,
         prenom: raw.prenom,
         email: raw.email,
-        telephone: raw.telephone || undefined,
+        telephone: raw.telephone.trim() || undefined,
         roleIds,
       };
 
@@ -778,12 +823,12 @@ export class UtilisateursComponent implements OnInit {
     }
 
     const createPayload: UserCreateRequest = {
-      username: raw.username,
+      username: raw.username.trim(),
       password: raw.password,
       nom: raw.nom,
       prenom: raw.prenom,
       email: raw.email,
-      telephone: raw.telephone || undefined,
+      telephone: raw.telephone.trim() || undefined,
       roleIds,
       statut: 'ACTIF',
     };
@@ -831,24 +876,7 @@ export class UtilisateursComponent implements OnInit {
 
   deleteUser(user: UserResponse): void {
     if (!user.id || this.submitting()) return;
-    if (!confirm(`Désactiver le compte de @${user.username} (statut INACTIF) ?`)) return;
-
-    this.submitting.set(true);
-    this.userService
-      .deleteUser(user.id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.submitting.set(false))
-      )
-      .subscribe({
-        next: () => {
-          this.users.update((current) =>
-            current.map((u) => (u.id === user.id ? { ...u, statut: 'INACTIF' } : u))
-          );
-          this.feedback.set({ type: 'success', text: `Utilisateur @${user.username} désactivé.` });
-        },
-        error: (err) => this.setError(err, 'Impossible de désactiver cet utilisateur.'),
-      });
+    this.pendingConfirm.set({ kind: 'deactivate-user', user });
   }
 
   // --- Réinitialisation MDP ---
@@ -946,7 +974,7 @@ export class UtilisateursComponent implements OnInit {
     if (roleId) {
       const payload: RoleUpdateRequest = {
         libelle: raw.libelle,
-        description: raw.description || undefined,
+        description: raw.description.trim() || undefined,
         permissionIds,
       };
       this.userService
@@ -967,9 +995,9 @@ export class UtilisateursComponent implements OnInit {
     }
 
     const payload: RoleCreateRequest = {
-      code: raw.code.toUpperCase(),
+      code: raw.code.trim().toUpperCase(),
       libelle: raw.libelle,
-      description: raw.description || undefined,
+      description: raw.description.trim() || undefined,
       permissionIds,
     };
     this.userService
@@ -990,22 +1018,7 @@ export class UtilisateursComponent implements OnInit {
 
   deleteRole(role: RoleResponse): void {
     if (!role.id || this.submitting()) return;
-    if (!confirm(`Supprimer le rôle ${role.code} ?`)) return;
-
-    this.submitting.set(true);
-    this.userService
-      .deleteRole(role.id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.submitting.set(false))
-      )
-      .subscribe({
-        next: () => {
-          this.feedback.set({ type: 'success', text: `Rôle ${role.code} supprimé.` });
-          this.loadRoles();
-        },
-        error: (err) => this.setError(err, 'Impossible de supprimer ce rôle.'),
-      });
+    this.pendingConfirm.set({ kind: 'delete-role', role });
   }
 
   // --- Création / suppression Permissions ---
@@ -1026,9 +1039,9 @@ export class UtilisateursComponent implements OnInit {
 
     const raw = this.permissionForm.getRawValue();
     const payload: PermissionCreateRequest = {
-      code: raw.code.toUpperCase(),
-      module: raw.module.toUpperCase(),
-      description: raw.description || undefined,
+      code: raw.code.trim().toUpperCase(),
+      module: raw.module.trim().toUpperCase(),
+      description: raw.description.trim() || undefined,
     };
 
     this.submitting.set(true);
@@ -1050,11 +1063,69 @@ export class UtilisateursComponent implements OnInit {
 
   deletePermission(perm: PermissionResponse): void {
     if (!perm.id || this.submitting()) return;
-    if (!confirm(`Supprimer la permission ${perm.code} ?`)) return;
+    this.pendingConfirm.set({ kind: 'delete-permission', permission: perm });
+  }
+
+  cancelConfirm(): void {
+    if (this.submitting()) return;
+    this.pendingConfirm.set(null);
+  }
+
+  executeConfirm(): void {
+    const action = this.pendingConfirm();
+    if (!action || this.submitting()) return;
 
     this.submitting.set(true);
+
+    if (action.kind === 'deactivate-user') {
+      const user = action.user;
+      this.userService
+        .deleteUser(user.id!)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.submitting.set(false))
+        )
+        .subscribe({
+          next: () => {
+            this.users.update((current) =>
+              current.map((u) => (u.id === user.id ? { ...u, statut: 'INACTIF' } : u))
+            );
+            this.feedback.set({ type: 'success', text: `Utilisateur @${user.username} désactivé.` });
+            this.pendingConfirm.set(null);
+          },
+          error: (err) => {
+            this.pendingConfirm.set(null);
+            this.setError(err, 'Impossible de désactiver cet utilisateur.');
+          },
+        });
+      return;
+    }
+
+    if (action.kind === 'delete-role') {
+      const role = action.role;
+      this.userService
+        .deleteRole(role.id!)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.submitting.set(false))
+        )
+        .subscribe({
+          next: () => {
+            this.feedback.set({ type: 'success', text: `Rôle ${role.code} supprimé.` });
+            this.pendingConfirm.set(null);
+            this.loadRoles();
+          },
+          error: (err) => {
+            this.pendingConfirm.set(null);
+            this.setError(err, 'Impossible de supprimer ce rôle.');
+          },
+        });
+      return;
+    }
+
+    const perm = action.permission;
     this.userService
-      .deletePermission(perm.id)
+      .deletePermission(perm.id!)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.submitting.set(false))
@@ -1062,16 +1133,30 @@ export class UtilisateursComponent implements OnInit {
       .subscribe({
         next: () => {
           this.feedback.set({ type: 'success', text: `Permission ${perm.code} supprimée.` });
+          this.pendingConfirm.set(null);
           this.loadPermissions();
         },
-        error: (err) => this.setError(err, 'Impossible de supprimer cette permission.'),
+        error: (err) => {
+          this.pendingConfirm.set(null);
+          this.setError(err, 'Impossible de supprimer cette permission.');
+        },
       });
   }
 
   private setError(err: unknown, fallback: string): void {
-    const anyErr = err as { error?: { message?: string; code?: string } };
-    const message = anyErr?.error?.message || fallback;
-    const code = anyErr?.error?.code ? ` [${anyErr.error.code}]` : '';
-    this.feedback.set({ type: 'error', text: `${message}${code}` });
+    const e = err as {
+      message?: string;
+      code?: string;
+      error?: { message?: string; code?: string };
+      originalError?: { error?: { message?: string; code?: string } };
+    };
+
+    const backendErr = e?.originalError?.error ?? e?.error;
+    const message = backendErr?.message || e?.message || fallback;
+    const code = backendErr?.code || e?.code;
+    this.feedback.set({
+      type: 'error',
+      text: code ? `${message} [${code}]` : message,
+    });
   }
 }
