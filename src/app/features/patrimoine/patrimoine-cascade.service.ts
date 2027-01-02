@@ -2,16 +2,32 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { buildApiV1Endpoint } from '../../core/utils/api-url.util';
 import { ApiResponse } from '../../core/models/api.models';
-import { SiteResponse, ConcessionResponse, BlocResponse, AvenueResponse, ParcelleResponse } from './patrimoine.service';
+import {
+  AvenueResponse,
+  BlocResponse,
+  ConcessionResponse,
+  ParcelleResponse,
+  ParcelleStatus,
+  SiteResponse
+} from './patrimoine.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PatrimoineCascadeService {
-  private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/patrimoine/referentiels`;
-  private parcellesUrl = `${environment.apiUrl}/parcelles`;
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
+
+  private readonly apiUrl = buildApiV1Endpoint(
+    'patrimoine/referentiels',
+    this.apiBaseUrl
+  );
+  private readonly parcellesUrl = buildApiV1Endpoint(
+    'parcelles',
+    this.apiBaseUrl
+  );
 
   // --- Gestion des Référentiels en Cascade ---
   createSite(data: { code: string; name: string; description?: string }): Observable<ApiResponse<SiteResponse>> {
@@ -31,9 +47,16 @@ export class PatrimoineCascadeService {
   }
 
   // --- Machine à états des Parcelles ---
-  updateParcelleStatus(id: string, targetStatus: 'DISPONIBLE' | 'RESERVEE' | 'SOUS_COMPROMIS' | 'VENDUE' | 'LITIGIEUSE' | 'INACTIF'): Observable<ApiResponse<ParcelleResponse>> {
+  updateParcelleStatus(
+    id: string,
+    targetStatus: ParcelleStatus
+  ): Observable<ApiResponse<ParcelleResponse>> {
     const params = new HttpParams().set('targetStatus', targetStatus);
-    return this.http.patch<ApiResponse<ParcelleResponse>>(`${this.parcellesUrl}/${id}/status`, null, { params });
+    return this.http.patch<ApiResponse<ParcelleResponse>>(
+      `${this.parcellesUrl}/${id}/status`,
+      null,
+      { params }
+    );
   }
 
   getParcelleById(id: string): Observable<ApiResponse<ParcelleResponse>> {

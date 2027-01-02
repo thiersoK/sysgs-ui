@@ -1,9 +1,9 @@
-
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { buildApiV1Endpoint } from '../../core/utils/api-url.util';
 import {
   ApiResponse,
   PageResponse
@@ -34,7 +34,7 @@ export interface ImportReportResponse {
   parcellesCreated: number;
   parcellesIgnoredOrError: number;
   errors?: string[];
-}  
+}
 
 // ======================================================
 // REFERENTIELS : REPONSES
@@ -181,17 +181,25 @@ export interface ParcelleSearchFilters {
 })
 export class PatrimoineService {
   private readonly http = inject(HttpClient);
-  // Déclaration explicite de la propriété apiUrl pour résoudre l'erreur TS2339
-  readonly apiUrl = `${environment.apiUrl}`;
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
 
-  // environment.apiUrl doit contenir le préfixe de l'API,
-  // par exemple http://localhost:8080/api/v1
-  private readonly referentielsUrl =
-    `${environment.apiUrl}/patrimoine/referentiels`;
-
-  private readonly parcellesUrl =
-    `${environment.apiUrl}/parcelles`;
-    
+  readonly apiUrl = this.apiBaseUrl;
+  private readonly referentielsUrl = buildApiV1Endpoint(
+    'patrimoine/referentiels',
+    this.apiBaseUrl
+  );
+  private readonly parcellesUrl = buildApiV1Endpoint(
+    'parcelles',
+    this.apiBaseUrl
+  );
+  private readonly patrimoineImportUrl = buildApiV1Endpoint(
+    'patrimoine/import',
+    this.apiBaseUrl
+  );
+  private readonly patrimoineExportUrl = buildApiV1Endpoint(
+    'reports/patrimoine/excel',
+    this.apiBaseUrl
+  );
 
   // ---------------- REFERENTIELS ----------------
 
@@ -201,93 +209,75 @@ export class PatrimoineService {
     );
   }
 
-  createSite(
-    request: SiteRequest
-  ): Observable<ApiResponse<SiteResponse>> {
+  createSite(request: SiteRequest): Observable<ApiResponse<SiteResponse>> {
     return this.http.post<ApiResponse<SiteResponse>>(
       `${this.referentielsUrl}/sites`,
       request
     );
   }
 
-  // 🎯 SUPPRESSION EN CASCADE D'UN SITE
   deleteSite(siteId: string): Observable<ApiResponse<void>> {
     return this.http.delete<ApiResponse<void>>(
       `${this.referentielsUrl}/sites/${siteId}`
     );
   }
 
-  getConcessions(
-    siteId: string
-  ): Observable<ApiResponse<ConcessionResponse[]>> {
+  getConcessions(siteId: string): Observable<ApiResponse<ConcessionResponse[]>> {
     return this.http.get<ApiResponse<ConcessionResponse[]>>(
       `${this.referentielsUrl}/sites/${siteId}/concessions`
     );
   }
 
-  createConcession(
-    request: ConcessionRequest
-  ): Observable<ApiResponse<ConcessionResponse>> {
+  createConcession(request: ConcessionRequest): Observable<ApiResponse<ConcessionResponse>> {
     return this.http.post<ApiResponse<ConcessionResponse>>(
       `${this.referentielsUrl}/concessions`,
       request
     );
   }
 
-  getBlocs(
-    concessionId: string
-  ): Observable<ApiResponse<BlocResponse[]>> {
+  getBlocs(concessionId: string): Observable<ApiResponse<BlocResponse[]>> {
     return this.http.get<ApiResponse<BlocResponse[]>>(
       `${this.referentielsUrl}/concessions/${concessionId}/blocs`
     );
   }
 
-  createBloc(
-    request: BlocRequest
-  ): Observable<ApiResponse<BlocResponse>> {
+  createBloc(request: BlocRequest): Observable<ApiResponse<BlocResponse>> {
     return this.http.post<ApiResponse<BlocResponse>>(
       `${this.referentielsUrl}/blocs`,
       request
     );
   }
 
-  getAvenues(
-    blocId: string
-  ): Observable<ApiResponse<AvenueResponse[]>> {
+  getAvenues(blocId: string): Observable<ApiResponse<AvenueResponse[]>> {
     return this.http.get<ApiResponse<AvenueResponse[]>>(
       `${this.referentielsUrl}/blocs/${blocId}/avenues`
     );
   }
 
-  createAvenue(
-    request: AvenueRequest
-  ): Observable<ApiResponse<AvenueResponse>> {
+  createAvenue(request: AvenueRequest): Observable<ApiResponse<AvenueResponse>> {
     return this.http.post<ApiResponse<AvenueResponse>>(
       `${this.referentielsUrl}/avenues`,
       request
     );
   }
 
-  // Exportation Excel du patrimoine (Conforme endpoint OpenAPI /api/v1/reports/patrimoine/excel)[cite: 5]
   exportPatrimoineExcel(siteId?: string): Observable<Blob> {
     let params = new HttpParams();
     if (siteId) {
       params = params.set('siteId', siteId);
     }
-    return this.http.get(`${environment.apiUrl}/reports/patrimoine/excel`, {
+    return this.http.get(this.patrimoineExportUrl, {
       params,
       responseType: 'blob'
     });
   }
 
-  // Importation en masse par fichier Excel (Endpoint dédié d'importation foncière)
-  // Importation en masse par fichier Excel (Conforme endpoint OpenAPI /api/v1/patrimoine/import)
   importPatrimoineExcel(file: File): Observable<ApiResponse<ImportReportResponse>> {
     const formData = new FormData();
     formData.append('file', file, file.name);
 
     return this.http.post<ApiResponse<ImportReportResponse>>(
-      `${this.apiUrl}/patrimoine/import`, 
+      this.patrimoineImportUrl,
       formData
     );
   }
@@ -315,11 +305,7 @@ export class PatrimoineService {
     };
 
     for (const [key, value] of Object.entries(scalarFilters)) {
-      if (
-        value !== null &&
-        value !== undefined &&
-        value !== ''
-      ) {
+      if (value !== null && value !== undefined && value !== '') {
         params = params.set(key, String(value));
       }
     }
@@ -328,22 +314,19 @@ export class PatrimoineService {
       params = params.append('sort', sortCriterion);
     }
 
-    return this.http.get<
-      ApiResponse<PageResponse<ParcelleResponse>>
-    >(this.parcellesUrl, { params });
+    return this.http.get<ApiResponse<PageResponse<ParcelleResponse>>>(
+      this.parcellesUrl,
+      { params }
+    );
   }
 
-  getParcelleById(
-    id: string
-  ): Observable<ApiResponse<ParcelleResponse>> {
+  getParcelleById(id: string): Observable<ApiResponse<ParcelleResponse>> {
     return this.http.get<ApiResponse<ParcelleResponse>>(
       `${this.parcellesUrl}/${id}`
     );
   }
 
-  createParcelle(
-    request: ParcelleCreateRequest
-  ): Observable<ApiResponse<ParcelleResponse>> {
+  createParcelle(request: ParcelleCreateRequest): Observable<ApiResponse<ParcelleResponse>> {
     return this.http.post<ApiResponse<ParcelleResponse>>(
       this.parcellesUrl,
       request
@@ -357,13 +340,7 @@ export class PatrimoineService {
     return this.http.patch<ApiResponse<ParcelleResponse>>(
       `${this.parcellesUrl}/${id}/status`,
       null,
-      {
-        params: { targetStatus }
-      }
+      { params: { targetStatus } }
     );
   }
-
-
-  
-
 }
