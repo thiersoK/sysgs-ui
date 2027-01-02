@@ -27,7 +27,8 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => {
       const apiConfig = inject(ApiConfiguration);
-      apiConfig.rootUrl = environment.apiUrl.replace(/\/+$/, '');
+      const cleanUrl = environment.apiUrl.replace(/\/+$/, '');
+      apiConfig.rootUrl = cleanUrl.replace(/\/api\/v1$/, '');
     })
   ]
 };
