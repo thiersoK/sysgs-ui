@@ -8,7 +8,15 @@ import { environment } from '../../../environments/environment';
 })
 export class DocumentsService {
   private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/documents`;
+  private readonly apiUrl: string;
+
+  constructor() {
+    const normalizedBase = environment.apiUrl.replace(/\/+$/, '');
+    const apiRoot = normalizedBase.endsWith('/api/v1')
+      ? normalizedBase
+      : `${normalizedBase}/api/v1`;
+    this.apiUrl = `${apiRoot}/documents`;
+  }
 
   private noCacheParams(): HttpParams {
     return new HttpParams().set('_t', Date.now().toString());
@@ -71,7 +79,10 @@ export class DocumentsService {
   /**
    * Extrait un message lisible lorsqu'une erreur HTTP arrive sous forme de Blob.
    */
-  extractBlobErrorMessage(error: unknown, fallback = 'Erreur lors du téléchargement du document.'): Observable<never> {
+  extractBlobErrorMessage(
+    error: unknown,
+    fallback = 'Erreur lors du téléchargement du document.'
+  ): Observable<never> {
     if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
       return from(error.error.text()).pipe(
         switchMap((rawText) => {
