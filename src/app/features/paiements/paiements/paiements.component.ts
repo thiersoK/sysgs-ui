@@ -1,10 +1,10 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { catchError } from 'rxjs';
 
-import { 
-  GestionDesEncaissementsService, 
+import {
+  GestionDesEncaissementsService,
   GestionDesComptesDeLaFondationService,
   GestionDesEcheanciersService,
   GestionDesImputationsService,
@@ -12,14 +12,15 @@ import {
   ModuleBGestionDesSouscriptionsEtContratsService
 } from '../../../api-services/services';
 
-import { 
-  PaiementResponse, 
-  PaiementRequest, 
-  CompteFondationResponse, 
+import {
+  PaiementResponse,
+  PaiementRequest,
+  CompteFondationResponse,
   PaymentInstallment,
   PaymentAllocationResponse,
   DossierSouscriptionResponse
 } from '../../../api-services/models';
+import { DocumentsService } from '../../documents/documents.service';
 
 @Component({
   selector: 'app-paiements',
@@ -36,13 +37,13 @@ export class PaiementsComponent implements OnInit {
   private imputationsService = inject(GestionDesImputationsService);
   private reportsService = inject(RapportsEtExportsService);
   private dossierService = inject(ModuleBGestionDesSouscriptionsEtContratsService);
-  private http = inject(HttpClient);
+  private documentsService = inject(DocumentsService);
 
   // Signals réactifs pour l'état du composant
   comptes = signal<CompteFondationResponse[]>([]);
   echeances = signal<PaymentInstallment[]>([]);
-  historiquePaiements = signal<PaiementResponse[]>([]); 
-  paiementSelectionne = signal<PaiementResponse | null>(null); 
+  historiquePaiements = signal<PaiementResponse[]>([]);
+  paiementSelectionne = signal<PaiementResponse | null>(null);
   imputationsDetails = signal<PaymentAllocationResponse[]>([]);
 
   // Numéro de dossier courant et son statut métier
@@ -253,13 +254,21 @@ export class PaiementsComponent implements OnInit {
     const id = paiementId || this.paiementSelectionne()?.id;
     if (!id) return;
 
+    const popup = window.open('', '_blank', 'noopener,noreferrer');
+
     this.encaissementsService.telechargerRecuPdfDirect({ id }).subscribe({
       next: (res: any) => {
         const blob = res instanceof Blob ? res : new Blob([res], { type: 'application/pdf' });
         const url = window.URL.createObjectURL(blob);
-        window.open(url, '_blank');
+        if (popup && !popup.closed) {
+          popup.location.href = url;
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
       },
       error: (err: any) => {
+        popup?.close();
         console.error("Erreur téléchargement reçu PDF :", err);
         alert(err.error?.message || "Impossible de générer le reçu PDF.");
       }
@@ -270,13 +279,21 @@ export class PaiementsComponent implements OnInit {
     const id = paiementId || this.paiementSelectionne()?.id;
     if (!id) return;
 
+    const popup = window.open('', '_blank', 'noopener,noreferrer');
+
     this.encaissementsService.recupererRecuSupabaseS3({ id }).subscribe({
       next: (res: any) => {
         const blob = res instanceof Blob ? res : new Blob([res], { type: 'application/pdf' });
         const url = window.URL.createObjectURL(blob);
-        window.open(url, '_blank');
+        if (popup && !popup.closed) {
+          popup.location.href = url;
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
       },
       error: (err: any) => {
+        popup?.close();
         console.error("Erreur récupération S3 :", err);
         alert(err.error?.message || "Le reçu stocké sur le cloud S3 n'est pas disponible.");
       }
@@ -329,7 +346,7 @@ export class PaiementsComponent implements OnInit {
   }
 
   /**
-   * Télécharger l'attestation de paiement complet
+   * Télécharge et ouvre automatiquement l'attestation de paiement complet
    * Endpoint: GET /api/v1/documents/contrats/{numeroDossier}/attestation-paiement
    */
   imprimerAttestationPaiementComplet(): void {
@@ -345,22 +362,26 @@ export class PaiementsComponent implements OnInit {
       return;
     }
 
-    this.http.get(`/api/v1/documents/contrats/${encodeURIComponent(numeroDossier)}/attestation-paiement`, { 
-      responseType: 'blob' 
-    }).subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `Attestation_Paiement_Complet_${numeroDossier}.pdf`;
-        link.click();
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err: any) => {
-        console.error("Erreur de téléchargement :", err);
-        alert(err.error?.message || "Impossible de générer l'attestation de paiement complet. Vérifiez que le dossier est bien soldé.");
-      }
-    });
+    const formattedNumero = numeroDossier.trim().toUpperCase();
+    const soldeRestant = this.soldeEstTotalementPaye() ? 0 : this.soldeRestantTotal();
+    const popup = window.open('', '_blank', 'noopener,noreferrer');
+
+    this.documentsService
+      .openAndDownloadPdf(
+        this.documentsService.downloadAttestationPaiementComplet(formattedNumero, soldeRestant),
+        `Attestation_Paiement_Complet_${formattedNumero}.pdf`,
+        { saveLocally: true, popupRef: popup }
+      )
+      .pipe(
+        catchError((err) => this.documentsService.extractBlobErrorMessage(err))
+      )
+      .subscribe({
+        error: (err: Error) => {
+          popup?.close();
+          console.error("Erreur de téléchargement :", err);
+          alert(err.message || "Impossible de générer l'attestation de paiement complet. Vérifiez que le dossier est bien soldé.");
+        }
+      });
   }
 
   exporterBalanceAgeeExcel(): void {
@@ -371,9 +392,12 @@ export class PaiementsComponent implements OnInit {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `Balance_Agee_${new Date().toISOString().substring(0,10)}.xlsx`;
+        link.download = `Balance_Agee_${new Date().toISOString().substring(0, 10)}.xlsx`;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
         link.click();
-        window.URL.revokeObjectURL(url);
+        link.remove();
+        setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
         this.exportingExcel.set(false);
       },
       error: (err: any) => {
