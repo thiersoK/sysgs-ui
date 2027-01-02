@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { buildApiV1Endpoint } from '../../core/utils/api-url.util';
+import { ApiResponseVoid } from '../../api-services/models';
 
 export interface SiteVenteStatResponse {
   siteName: string;
@@ -24,7 +26,7 @@ export interface DashboardKpiResponse {
   parcellesDisponibles: number;
   totalParcelles: number;
   ventesParSite?: SiteVenteStatResponse[];
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ApiResponseMapStringObject {
@@ -32,23 +34,22 @@ export interface ApiResponseMapStringObject {
   message?: string;
   status?: number;
   timestamp?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DashboardService {
-  private http = inject(HttpClient);
-  
-  // 🎯 Correction : Utilisation exclusive de environment.apiUrl
-  private apiUrl = `${environment.apiUrl}/dashboard`;
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
+  private readonly apiUrl = buildApiV1Endpoint('dashboard', this.apiBaseUrl);
 
   getDashboardData(): Observable<ApiResponseMapStringObject> {
     return this.http.get<ApiResponseMapStringObject>(this.apiUrl);
   }
 
-  refreshDashboardView(): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/refresh-view`, {});
+  refreshDashboardView(): Observable<ApiResponseVoid> {
+    return this.http.post<ApiResponseVoid>(`${this.apiUrl}/refresh-view`, {});
   }
 }
