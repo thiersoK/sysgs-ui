@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { DossierSouscriptionResponse } from '../../../api-services/models';
 import { environment } from '../../../../environments/environment';
+import { buildApiV1Endpoint } from '../../../core/utils/api-url.util';
 
 @Component({
   selector: 'app-dossier-list',
@@ -12,15 +13,17 @@ import { environment } from '../../../../environments/environment';
   templateUrl: './dossier-list.component.html'
 })
 export class DossierListComponent implements OnInit {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
+  private readonly souscriptionsUrl = buildApiV1Endpoint('souscriptions', this.apiBaseUrl);
 
   // Stock brut de tous les dossiers chargés pour la page courante
-  private allDossiers = signal<DossierSouscriptionResponse[]>([]);
-  
+  private readonly allDossiers = signal<DossierSouscriptionResponse[]>([]);
+
   loading = signal<boolean>(false);
   errorMessage = signal<string>('');
 
-  // 🎯 Signaux pour les critères de recherche multicritères
+  // Signaux pour les critères de recherche multicritères
   searchNumeroDossier = signal<string>('');
   searchSouscripteur = signal<string>('');
 
@@ -30,7 +33,7 @@ export class DossierListComponent implements OnInit {
   totalPages = signal<number>(0);
   totalElements = signal<number>(0);
 
-  // 🎯 Résultat synchronisé affiché dans le tableau HTML
+  // Résultat synchronisé affiché dans le tableau HTML
   dossiers = computed(() => {
     const num = this.searchNumeroDossier().toLowerCase().trim();
     const sous = this.searchSouscripteur().toLowerCase().trim();
@@ -46,38 +49,74 @@ export class DossierListComponent implements OnInit {
     this.loadDossiers();
   }
 
+  private async unwrapPage(res: unknown): Promise<{
+    content: DossierSouscriptionResponse[];
+    totalPages: number;
+    totalElements: number;
+  }> {
+    let jsonRes: unknown = res;
+    if (res instanceof Blob) {
+      const text = await res.text();
+      try {
+        jsonRes = JSON.parse(text);
+      } catch {
+        return { content: [], totalPages: 0, totalElements: 0 };
+      }
+    }
+
+    const obj = jsonRes as {
+      data?: {
+        content?: DossierSouscriptionResponse[];
+        totalPages?: number;
+        totalElements?: number;
+      } | DossierSouscriptionResponse[];
+      content?: DossierSouscriptionResponse[];
+      totalPages?: number;
+      totalElements?: number;
+    };
+
+    const pageData = obj?.data ?? obj;
+
+    if (Array.isArray(pageData)) {
+      return {
+        content: pageData,
+        totalPages: pageData.length > 0 ? 1 : 0,
+        totalElements: pageData.length
+      };
+    }
+
+    if (pageData && Array.isArray(pageData.content)) {
+      return {
+        content: pageData.content,
+        totalPages: pageData.totalPages ?? 0,
+        totalElements: pageData.totalElements ?? pageData.content.length
+      };
+    }
+
+    return { content: [], totalPages: 0, totalElements: 0 };
+  }
+
   loadDossiers(): void {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    const base = environment.apiUrl.endsWith('/api/v1') ? environment.apiUrl.substring(0, environment.apiUrl.length - 7) : environment.apiUrl;
-    const url = `${base}/api/v1/souscriptions?page=${this.page()}&size=${this.size()}&sort=createdAt,desc`;
+    const params = new HttpParams()
+      .set('page', String(this.page()))
+      .set('size', String(this.size()))
+      .set('sort', 'createdAt,desc');
 
-    this.http.get<any>(url).subscribe({
-      next: async (res: any) => {
-        let jsonRes = res;
-        if (res instanceof Blob) {
-          const text = await res.text();
-          try { jsonRes = JSON.parse(text); } catch (e) {}
-        }
-        const pageData = jsonRes?.data || jsonRes;
-        
-        if (pageData && pageData.content) {
-          this.allDossiers.set(pageData.content);
-          this.totalPages.set(pageData.totalPages || 0);
-          this.totalElements.set(pageData.totalElements || 0);
-        } else if (Array.isArray(pageData)) {
-          this.allDossiers.set(pageData);
-          this.totalElements.set(pageData.length);
-          this.totalPages.set(1);
-        } else {
-          this.allDossiers.set([]);
-        }
+    this.http.get<unknown>(this.souscriptionsUrl, { params }).subscribe({
+      next: async (res) => {
+        const parsed = await this.unwrapPage(res);
+        this.allDossiers.set(parsed.content);
+        this.totalPages.set(parsed.totalPages);
+        this.totalElements.set(parsed.totalElements);
         this.loading.set(false);
       },
       error: (err) => {
         console.error('Erreur chargement des dossiers :', err);
-        this.errorMessage.set("Impossible de charger les dossiers de souscription.");
+        this.allDossiers.set([]);
+        this.errorMessage.set('Impossible de charger les dossiers de souscription.');
         this.loading.set(false);
       }
     });

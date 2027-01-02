@@ -5,6 +5,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { DossierSouscriptionResponse, PaymentInstallment } from '../../../api-services/models';
 import { SuiviJuridiqueComponent } from '../suivi-juridique/suivi-juridique.component';
+import { environment } from '../../../../environments/environment';
+import { buildApiV1Endpoint } from '../../../core/utils/api-url.util';
 
 @Component({
   selector: 'app-dossier-detail',
@@ -13,8 +15,13 @@ import { SuiviJuridiqueComponent } from '../suivi-juridique/suivi-juridique.comp
   templateUrl: './dossier-detail.component.html'
 })
 export class DossierDetailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private http = inject(HttpClient);
+  private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
+
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
+  private readonly souscriptionsUrl = buildApiV1Endpoint('souscriptions', this.apiBaseUrl);
+  private readonly contratsUrl = buildApiV1Endpoint('contrats', this.apiBaseUrl);
+  private readonly documentsUrl = buildApiV1Endpoint('documents', this.apiBaseUrl);
 
   dossier = signal<DossierSouscriptionResponse | null>(null);
   echeancier = signal<PaymentInstallment[]>([]);
@@ -34,20 +41,33 @@ export class DossierDetailComponent implements OnInit {
     this.dossierId = this.route.snapshot.paramMap.get('id');
     if (this.dossierId) {
       this.loadDossierData(this.dossierId);
+    } else {
+      this.loading.set(false);
+      this.errorMessage.set('Identifiant du dossier manquant.');
     }
+  }
+
+  private async unwrapPayload<T>(res: unknown): Promise<T | null> {
+    let jsonRes: unknown = res;
+    if (res instanceof Blob) {
+      const text = await res.text();
+      try {
+        jsonRes = JSON.parse(text);
+      } catch {
+        return null;
+      }
+    }
+    const obj = jsonRes as { data?: T } | null;
+    return (obj && 'data' in obj && obj.data !== undefined ? obj.data : jsonRes) as T | null;
   }
 
   loadDossierData(id: string): void {
     this.loading.set(true);
+    this.errorMessage.set('');
 
-    this.http.get<any>(`/api/v1/souscriptions/${id}`).subscribe({
+    this.http.get<unknown>(`${this.souscriptionsUrl}/${id}`).subscribe({
       next: async (res) => {
-        let jsonRes = res;
-        if (res instanceof Blob) {
-          const text = await res.text();
-          try { jsonRes = JSON.parse(text); } catch (e) {}
-        }
-        const data = jsonRes?.data || jsonRes;
+        const data = await this.unwrapPayload<DossierSouscriptionResponse>(res);
         this.dossier.set(data);
         this.loading.set(false);
 
@@ -56,50 +76,48 @@ export class DossierDetailComponent implements OnInit {
         }
       },
       error: () => {
-        this.errorMessage.set("Erreur lors de la récupération du dossier.");
+        this.errorMessage.set('Erreur lors de la récupération du dossier.');
         this.loading.set(false);
       }
     });
   }
 
   loadEcheancier(numeroDossier: string): void {
-    this.http.get<any>(`/api/v1/contrats/${numeroDossier}/echeancier`).subscribe({
+    this.http.get<unknown>(`${this.contratsUrl}/${numeroDossier}/echeancier`).subscribe({
       next: async (res) => {
-        let jsonRes = res;
-        if (res instanceof Blob) {
-          const text = await res.text();
-          try { jsonRes = JSON.parse(text); } catch (e) {}
+        const list = await this.unwrapPayload<PaymentInstallment[]>(res);
+        if (Array.isArray(list)) {
+          this.echeancier.set(list);
         }
-        const list = jsonRes?.data || jsonRes;
-        if (Array.isArray(list)) this.echeancier.set(list);
       }
     });
   }
 
   validateContract(): void {
-    if (!this.dossierId || !confirm("Confirmez-vous la validation définitive de ce dossier de souscription ?")) return;
+    if (!this.dossierId || !confirm('Confirmez-vous la validation définitive de ce dossier de souscription ?')) return;
 
-    this.http.put<any>(`/api/v1/souscriptions/${this.dossierId}/validate`, {}).subscribe({
+    this.http.put<unknown>(`${this.souscriptionsUrl}/${this.dossierId}/validate`, {}).subscribe({
       next: () => this.loadDossierData(this.dossierId!),
-      error: (err: any) => alert(err.error?.message || "Erreur de validation.")
+      error: (err: { error?: { message?: string } }) =>
+        alert(err?.error?.message || 'Erreur de validation.')
     });
   }
 
   suspendDossier(): void {
-    const motif = prompt("Veuillez saisir le motif de la suspension du dossier :");
+    const motif = prompt('Veuillez saisir le motif de la suspension du dossier :');
     if (!motif || !this.dossierId) return;
 
     const params = new HttpParams().set('motif', motif);
-    this.http.put<any>(`/api/v1/souscriptions/${this.dossierId}/suspend`, null, { params }).subscribe({
+    this.http.put<unknown>(`${this.souscriptionsUrl}/${this.dossierId}/suspend`, null, { params }).subscribe({
       next: () => {
-        alert("Le dossier a été suspendu avec succès.");
+        alert('Le dossier a été suspendu avec succès.');
         this.loadDossierData(this.dossierId!);
       },
-      error: (err: any) => alert(err.error?.message || "Erreur lors de la suspension du dossier.")
+      error: (err: { error?: { message?: string } }) =>
+        alert(err?.error?.message || 'Erreur lors de la suspension du dossier.')
     });
   }
 
-  // Ouvre la modale et charge les dossiers cibles éligibles du même souscripteur
   openCancelModal(): void {
     this.cancelMotif.set('');
     this.selectedModeRegul.set(null);
@@ -113,37 +131,33 @@ export class DossierDetailComponent implements OnInit {
     this.showCancelModal.set(false);
   }
 
-  // Récupère tous les dossiers pour filtrer ceux du même souscripteur (hors dossier courant)
   loadDossiersCiblesDisponibles(): void {
     const current = this.dossier();
-    if (!current || !current.souscripteurId) return;
+    if (!current?.souscripteurId) return;
 
-    this.http.get<any>(`/api/v1/souscriptions?size=200`).subscribe({
+    const params = new HttpParams().set('size', '200');
+    this.http.get<unknown>(this.souscriptionsUrl, { params }).subscribe({
       next: async (res) => {
-        let jsonRes = res;
-        if (res instanceof Blob) {
-          const text = await res.text();
-          try { jsonRes = JSON.parse(text); } catch (e) {}
-        }
-        const pageData = jsonRes?.data || jsonRes;
-        const list: DossierSouscriptionResponse[] = pageData?.content || [];
+        const pageData = await this.unwrapPayload<{ content?: DossierSouscriptionResponse[] } | DossierSouscriptionResponse[]>(res);
+        const list: DossierSouscriptionResponse[] = Array.isArray(pageData)
+          ? pageData
+          : pageData?.content ?? [];
 
-        // Filtrage : même souscripteur, pas le dossier actuel, et non annulé/soldé
-        const filtered = list.filter(d => 
-          d.souscripteurId === current.souscripteurId &&
-          d.id !== current.id &&
-          d.status !== 'ANNULE' &&
-          d.status !== 'SOLDE'
+        const filtered = list.filter(
+          (d) =>
+            d.souscripteurId === current.souscripteurId &&
+            d.id !== current.id &&
+            d.status !== 'ANNULE' &&
+            d.status !== 'SOLDE'
         );
         this.dossiersCibles.set(filtered);
       },
-      error: (err: any) => {
-        console.error("Erreur lors du chargement des dossiers cibles :", err);
+      error: (err) => {
+        console.error('Erreur lors du chargement des dossiers cibles :', err);
       }
     });
   }
 
-  // Exécute l'appel API d'annulation avec les paramètres requis
   confirmCancel(): void {
     const motif = this.cancelMotif().trim();
     const modeRegul = this.selectedModeRegul();
@@ -153,11 +167,11 @@ export class DossierDetailComponent implements OnInit {
       return;
     }
     if (!modeRegul) {
-      alert("Veuillez sélectionner un mode de régulation financière.");
+      alert('Veuillez sélectionner un mode de régulation financière.');
       return;
     }
     if (modeRegul === 'TRANSFERT' && !this.selectedDossierCibleId()) {
-      alert("Veuillez sélectionner un dossier cible pour le transfert des fonds.");
+      alert('Veuillez sélectionner un dossier cible pour le transfert des fonds.');
       return;
     }
     if (!this.dossierId) return;
@@ -170,13 +184,14 @@ export class DossierDetailComponent implements OnInit {
       params = params.set('dossierCibleId', this.selectedDossierCibleId());
     }
 
-    this.http.put<any>(`/api/v1/souscriptions/${this.dossierId}/cancel`, null, { params }).subscribe({
+    this.http.put<unknown>(`${this.souscriptionsUrl}/${this.dossierId}/cancel`, null, { params }).subscribe({
       next: () => {
         this.closeCancelModal();
-        alert("Le dossier a été annulé et régularisé avec succès.");
+        alert('Le dossier a été annulé et régularisé avec succès.');
         this.loadDossierData(this.dossierId!);
       },
-      error: (err: any) => alert(err.error?.message || "Erreur lors de l'annulation du dossier.")
+      error: (err: { error?: { message?: string } }) =>
+        alert(err?.error?.message || "Erreur lors de l'annulation du dossier.")
     });
   }
 
@@ -185,7 +200,8 @@ export class DossierDetailComponent implements OnInit {
     if (!numeroDossier) return;
     const mois = this.dossier()?.dureePrevueMois || 12;
 
-    this.http.post<any>(`/api/v1/contrats/${numeroDossier}/echeancier/mensuel?nombreMois=${mois}`, {}).subscribe({
+    const params = new HttpParams().set('nombreMois', String(mois));
+    this.http.post<unknown>(`${this.contratsUrl}/${numeroDossier}/echeancier/mensuel`, {}, { params }).subscribe({
       next: () => this.loadEcheancier(numeroDossier),
       error: () => alert("Erreur lors de la génération de l'échéancier.")
     });
@@ -194,13 +210,19 @@ export class DossierDetailComponent implements OnInit {
   downloadFiche(): void {
     const numeroDossier = this.dossier()?.numeroDossier;
     if (!numeroDossier) return;
-    this.downloadPdf(`/api/v1/documents/souscription/${numeroDossier}/fiche`, `Fiche_Souscription_${numeroDossier}.pdf`);
+    this.downloadPdf(
+      `${this.documentsUrl}/souscription/${numeroDossier}/fiche`,
+      `Fiche_Souscription_${numeroDossier}.pdf`
+    );
   }
 
   downloadReleve(): void {
     const numeroDossier = this.dossier()?.numeroDossier;
     if (!numeroDossier) return;
-    this.downloadPdf(`/api/v1/documents/contrats/${numeroDossier}/releve`, `Releve_Compte_${numeroDossier}.pdf`);
+    this.downloadPdf(
+      `${this.documentsUrl}/contrats/${numeroDossier}/releve`,
+      `Releve_Compte_${numeroDossier}.pdf`
+    );
   }
 
   private downloadPdf(url: string, fileName: string): void {
@@ -212,19 +234,20 @@ export class DossierDetailComponent implements OnInit {
         link.click();
         window.URL.revokeObjectURL(link.href);
       },
-      error: () => alert("Erreur lors du téléchargement du document PDF.")
+      error: () => alert('Erreur lors du téléchargement du document PDF.')
     });
   }
 
   reactivateDossier(): void {
-    if (!this.dossierId || !confirm("Confirmez-vous la réactivation de ce dossier de souscription ?")) return;
+    if (!this.dossierId || !confirm('Confirmez-vous la réactivation de ce dossier de souscription ?')) return;
 
-    this.http.put<any>(`/api/v1/souscriptions/${this.dossierId}/reactivate`, {}).subscribe({
+    this.http.put<unknown>(`${this.souscriptionsUrl}/${this.dossierId}/reactivate`, {}).subscribe({
       next: () => {
-        alert("Le dossier a été réactivé avec succès.");
+        alert('Le dossier a été réactivé avec succès.');
         this.loadDossierData(this.dossierId!);
       },
-      error: (err: any) => alert(err.error?.message || "Erreur lors de la réactivation du dossier.")
+      error: (err: { error?: { message?: string } }) =>
+        alert(err?.error?.message || 'Erreur lors de la réactivation du dossier.')
     });
   }
 }

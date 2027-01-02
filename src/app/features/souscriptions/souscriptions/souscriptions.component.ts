@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { DossierSouscriptionResponse, SouscriptionsService } from '../souscriptions.service';
 
 @Component({
@@ -7,32 +7,58 @@ import { DossierSouscriptionResponse, SouscriptionsService } from '../souscripti
   imports: [DecimalPipe],
   templateUrl: './souscriptions.component.html',
   styleUrl: './souscriptions.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SouscriptionsComponent implements OnInit {
-  private service = inject(SouscriptionsService);
-  dossiers: DossierSouscriptionResponse[] = [];
-  loading = false;
+  private readonly service = inject(SouscriptionsService);
 
-  ngOnInit() {
+  readonly dossiers = signal<DossierSouscriptionResponse[]>([]);
+  readonly loading = signal(false);
+  readonly validatingId = signal<string | null>(null);
+  readonly errorMessage = signal('');
+
+  ngOnInit(): void {
     this.loadData();
   }
 
-  loadData() {
-    this.loading = true;
-    this.service.getDossiers().subscribe({
+  loadData(page = 0, size = 20): void {
+    this.loading.set(true);
+    this.errorMessage.set('');
+
+    this.service.getDossiers(page, size).subscribe({
       next: (res) => {
-        this.dossiers = res.data?.content || [];
-        this.loading = false;
+        this.dossiers.set(res.data?.content ?? []);
+        this.loading.set(false);
       },
-      error: () => {
-        this.loading = false;
-      }
+      error: (err) => {
+        console.error('Erreur chargement des dossiers :', err);
+        this.dossiers.set([]);
+        this.errorMessage.set(
+          err?.error?.message || 'Impossible de charger les dossiers de souscription.'
+        );
+        this.loading.set(false);
+      },
     });
   }
 
-  validate(id: string) {
+  validate(id: string): void {
+    if (this.validatingId()) return;
+
+    this.validatingId.set(id);
+    this.errorMessage.set('');
+
     this.service.validateDossier(id).subscribe({
-      next: () => this.loadData()
+      next: () => {
+        this.validatingId.set(null);
+        this.loadData();
+      },
+      error: (err) => {
+        console.error('Erreur validation dossier :', err);
+        this.errorMessage.set(
+          err?.error?.message || 'Impossible de valider le dossier de souscription.'
+        );
+        this.validatingId.set(null);
+      },
     });
   }
 }
