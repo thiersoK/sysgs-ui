@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { buildApiV1Endpoint } from '../../core/utils/api-url.util';
 import { ApiResponse, PageResponse } from '../../core/models/api.models';
 
 export interface DossierSouscriptionResponse {
@@ -23,8 +24,9 @@ export interface DossierSouscriptionResponse {
   providedIn: 'root'
 })
 export class SouscriptionsService {
-  private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/souscriptions`;
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = environment.apiUrl?.trim() || 'https://sysgs.vercel.app';
+  private readonly apiUrl = buildApiV1Endpoint('souscriptions', this.apiBaseUrl);
 
   getDossiers(page = 0, size = 20): Observable<ApiResponse<PageResponse<DossierSouscriptionResponse>>> {
     const params = new HttpParams().set('page', page).set('size', size);
