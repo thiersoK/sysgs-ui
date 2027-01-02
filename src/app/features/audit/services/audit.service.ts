@@ -8,38 +8,38 @@ import { ApiResponsePageAuditTrail } from '../models/audit.model';
   providedIn: 'root'
 })
 export class AuditService {
-  // private http = inject(HttpClient);
+  private http = inject(HttpClient);
 
-  // private getBaseUrl(): string {
-  //   const api = environment.apiUrl || '';
-  //   return api.endsWith('/api/v1') ? api.substring(0, api.length - 7) : api;
-  // }
+  private getBaseUrl(): string {
+    const api = environment.apiUrl || '';
+    return api.endsWith('/api/v1') ? api.substring(0, api.length - 7) : api;
+  }
 
-  // private readonly apiUrl = `${this.getBaseUrl()}/api/v1/audit-trail`;
+  private readonly apiUrl = `${this.getBaseUrl()}/audit-trail`;
 
-  // /**
-  //  * Récupère le journal d'audit paginé selon la spécification OpenAPI /api/v1/audit-trail
-  //  */
-  // getAuditLogs(
-  //   username?: string,
-  //   entite?: string,
-  //   page: number = 0,
-  //   size: number = 10,
-  //   sortField: string = 'dateAction',
-  //   sortDir: string = 'desc'
-  // ): Observable<ApiResponsePageAuditTrail> {
-  //   let params = new HttpParams()
-  //     .set('page', page.toString())
-  //     .set('size', size.toString())
-  //     .set('sort', `${sortField},${sortDir}`);
+  /**
+   * Récupère le journal d'audit paginé selon la spécification OpenAPI /api/v1/audit-trail
+   */
+  getAuditLogs(
+    username?: string,
+    entite?: string,
+    page: number = 0,
+    size: number = 10,
+    sortField: string = 'dateAction',
+    sortDir: string = 'desc'
+  ): Observable<ApiResponsePageAuditTrail> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sort', `${sortField},${sortDir}`);
 
-  //   if (username && username.trim()) {
-  //     params = params.set('username', username.trim());
-  //   }
-  //   if (entite && entite.trim()) {
-  //     params = params.set('entite', entite.trim());
-  //   }
+    if (username && username.trim()) {
+      params = params.set('username', username.trim());
+    }
+    if (entite && entite.trim()) {
+      params = params.set('entite', entite.trim());
+    }
 
-  //   return this.http.get<ApiResponsePageAuditTrail>(this.apiUrl, { params });
-  // }
+    return this.http.get<ApiResponsePageAuditTrail>(this.apiUrl, { params });
+  }
 }
